@@ -77,3 +77,7 @@ Se conserva el borrador local `prodigo-admin-home-v1`, la carga de imágenes y l
 `npm ci && npm test`. Las pruebas cubren el ciclo editorial, permisos y revisiones en PostgreSQL embebido, los enlaces públicos, la recuperación del borrador de portada, el envío de la vista previa y la actualización de accesos guardados. No se necesita compilación para GitHub Pages.
 
 Ambos repositorios siguen compartiendo el origen frankhode.github.io; la separación por repositorio organiza las herramientas y prepara un futuro dominio administrativo independiente.
+
+### Composición Gulliver anterior
+
+En «Otras versiones» se conserva `editor/gulliver.html`, el editor de composición que estaba incrustado en el artículo de demostración. Mantiene su clave de borrador `prodigo-gulliver-collage-v1`. La versión de prodigo-site/historias/gulliver.html queda solo para lectura.
