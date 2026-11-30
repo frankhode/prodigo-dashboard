@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Accesos de trabajo de Pródigo. Inventario, catalogación y contenidos del museo.">
+  <meta name="theme-color" content="#172c32">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Pródigo · Administración</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Ir al contenido</a>
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#todas">pródigo<span>ADMINISTRACIÓN</span></a>
+    <nav aria-label="Áreas de trabajo">
+      <p class="nav-label">ESPACIO DE TRABAJO</p>
+      <button class="nav-item active" data-view="todas" aria-current="page"><span data-icon="grid"></span>Todas las apps<span class="nav-count">7</span></button>
+      <button class="nav-item" data-view="colecciones"><span data-icon="archive"></span>Colecciones</button>
+      <button class="nav-item" data-view="contenidos"><span data-icon="edit"></span>Contenidos y tienda</button>
+      <button class="nav-item" data-view="favoritos"><span data-icon="star"></span>Favoritos</button>
+    </nav>
+    <div class="sidebar-bottom"><span class="monogram">p.</span><div>Pródigo Museo<span>Colecciones y gestión</span></div></div>
+  </aside>
+  <div class="backdrop" id="backdrop" hidden></div>
+  <div class="workspace">
+    <header class="topbar">
+      <button class="icon-button mobile-menu" id="menu" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false"><span data-icon="menu"></span></button>
+      <span class="breadcrumb">Pródigo <span>/</span> Administración</span>
+      <button class="icon-button" id="settings" title="Configurar accesos" aria-label="Configurar accesos"><span data-icon="settings"></span></button>
+    </header>
+    <main id="main">
+      <div class="heading"><div><p class="eyebrow">TU MESA DE TRABAJO</p><h1 id="view-title">Todas las aplicaciones</h1><p class="intro" id="view-description">Un lugar para trabajar con las colecciones de Pródigo.</p></div><span class="workspace-label"><span data-icon="layers"></span>Espacio administrativo</span></div>
+      <div class="toolbar"><label class="search"><span data-icon="search"></span><input id="search" type="search" placeholder="Buscar una aplicación…" autocomplete="off" aria-label="Buscar una aplicación"><kbd>/</kbd></label><span id="result-count" role="status" aria-live="polite"></span></div>
+      <div id="apps"></div>
+      <div class="empty" id="empty" hidden><span data-icon="search"></span><h2 id="empty-title">No encontramos aplicaciones</h2><p id="empty-text">Probá con otro nombre o área de trabajo.</p><button class="text-button" id="clear-search">Limpiar búsqueda</button></div>
+      <section class="public-section" aria-labelledby="public-title"><div class="section-heading"><h2 id="public-title">Vistas públicas</h2><span>Para consultar lo publicado</span></div><div id="public-links" class="public-links"></div></section>
+      <details class="legacy"><summary>Otras versiones</summary><a href="https://frankhode.github.io/prodigo-catalogador/maquinas-escribir/" target="_blank" rel="noopener noreferrer">Catalogador de máquinas · Prototipo local</a><p>Versión de evaluación con datos guardados en el navegador de origen.</p></details>
+      <footer>Pródigo · Museo & colección<span>Las aplicaciones se abren en una nueva pestaña.</span></footer>
+    </main>
+  </div>
+  <dialog id="config" aria-labelledby="config-title">
+    <form id="config-form"><div class="dialog-heading"><div><p class="eyebrow">PERSONALIZAR</p><h2 id="config-title">Accesos de trabajo</h2></div><button type="button" class="icon-button" id="close-config" aria-label="Cerrar"><span data-icon="close"></span></button></div>
+      <p class="config-note">Podés actualizar las direcciones y agregar el panel de la tienda. Estos ajustes y tus favoritos se guardan en este navegador.</p>
+      <div id="config-fields"></div><p id="config-error" role="alert"></p><div class="dialog-footer"><button type="button" class="text-button" id="restore">Restablecer direcciones</button><button type="submit" class="primary">Guardar accesos</button></div>
+    </form>
+  </dialog>
+  <div id="toast" role="status" class="toast" hidden></div>
+</body>
+</html>
