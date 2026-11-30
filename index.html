@@ -8,8 +8,8 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Pródigo · Administración</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
-  <script src="app.js" defer></script>
+  <link rel="stylesheet" href="style.css?v=customize2">
+  <script src="app.js?v=customize2" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Ir al contenido</a>
@@ -29,7 +29,7 @@
     <header class="topbar">
       <button class="icon-button mobile-menu" id="menu" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false"><span data-icon="menu"></span></button>
       <span class="breadcrumb">Pródigo <span>/</span> Administración</span>
-      <button class="icon-button" id="settings" title="Configurar accesos" aria-label="Configurar accesos"><span data-icon="settings"></span></button>
+      <button class="icon-button" id="settings" title="Personalizar dashboard" aria-label="Personalizar dashboard"><span data-icon="settings"></span></button>
     </header>
     <main id="main">
       <div class="heading"><div><p class="eyebrow">TU MESA DE TRABAJO</p><h1 id="view-title">Todas las aplicaciones</h1><p class="intro" id="view-description">Un lugar para trabajar con las colecciones de Pródigo.</p></div><span class="workspace-label"><span data-icon="layers"></span>Espacio administrativo</span></div>
@@ -42,9 +42,9 @@
     </main>
   </div>
   <dialog id="config" aria-labelledby="config-title">
-    <form id="config-form"><div class="dialog-heading"><div><p class="eyebrow">PERSONALIZAR</p><h2 id="config-title">Accesos de trabajo</h2></div><button type="button" class="icon-button" id="close-config" aria-label="Cerrar"><span data-icon="close"></span></button></div>
-      <p class="config-note">Podés actualizar las direcciones y agregar el panel de la tienda. Estos ajustes y tus favoritos se guardan en este navegador.</p>
-      <div id="config-fields"></div><p id="config-error" role="alert"></p><div class="dialog-footer"><button type="button" class="text-button" id="restore">Restablecer direcciones</button><button type="submit" class="primary">Guardar accesos</button></div>
+    <form id="config-form"><div class="dialog-heading"><div><p class="eyebrow">CONFIGURACIÓN</p><h2 id="config-title">Personalizar dashboard</h2></div><button type="button" class="icon-button" id="close-config" aria-label="Cerrar"><span data-icon="close"></span></button></div>
+      <p class="config-note">Editá el nombre, la bajada, la sección, el estado y el enlace de cada aplicación. Los cambios se guardan en este navegador.</p>
+      <div id="config-fields"></div><p id="config-error" role="alert"></p><div class="dialog-footer"><button type="button" class="text-button" id="restore">Restablecer valores</button><button type="submit" class="primary">Guardar cambios</button></div>
     </form>
   </dialog>
   <div id="toast" role="status" class="toast" hidden></div>

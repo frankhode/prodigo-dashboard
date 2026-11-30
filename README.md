@@ -8,17 +8,19 @@ Portal de acceso a los desarrollos de Pródigo.
 
 | Área | Acceso |
 | --- | --- |
-| Inventario | Registro patrimonial, fotografías y carga masiva |
-| Máquinas de escribir | Catalogación y documentos relacionados |
+| Inventario general | Registrar/editar/gestionar objetos y sus campos básicos |
+| Máquinas de escribir | Catalogar las máquinas en detalle y sus documentos relacionados. |
 | Fotografías | Catalogación de colecciones fotográficas |
 | Colecciones fotográficas | Visualizador de fotografías publicadas |
 | Portada del museo | Edición del inicio del sitio institucional |
 | Historias | Estudio editorial de artículos |
-| Tienda | Acceso configurable al panel PHP de XAMPP o a su alojamiento |
+| Tienda | Pendiente de implementación |
 
 Incluye buscador, favoritos, navegación adaptable al teléfono y enlaces a las vistas públicas. El prototipo local anterior de máquinas está en «Otras versiones».
 
-Cada aplicación abre en una pestaña nueva para conservar su dirección y sus datos locales. El estudio editorial y el editor de portada se alojan en este repositorio, en `editor/` y `admin/`. La tienda pública enlaza a la demo de GitHub Pages; el panel de administración se configura con el botón de ajustes. Para XAMPP, indicar la dirección real del panel, por ejemplo `http://localhost/tu-carpeta/index.php?page=list`, desde la computadora que lo ejecuta.
+Cada aplicación disponible abre en una pestaña nueva para conservar su dirección y sus datos locales. El estudio editorial y el editor de portada se alojan en este repositorio, en `editor/` y `admin/`. La tienda queda pendiente, sin enlace de apertura ni dependencia de XAMPP. Se retiró el acceso a su demo de las vistas públicas del dashboard.
+
+«Colecciones y patrimonio» reúne Inventario general, Máquinas de escribir y Fotografías. «Contenidos y tienda» reúne Portada del museo, Historias, Tienda y el visualizador Colecciones fotográficas.
 
 ## Publicar en GitHub Pages
 
@@ -36,7 +38,15 @@ El portal es estático y no necesita compilación ni servidor. El estudio editor
 
 La portada de GitHub Pages es pública y no ofrece autenticación propia. Centraliza enlaces; cada aplicación conserva su autenticación y sus permisos. No copia fichas, imágenes ni datos privados. La etiqueta `noindex` solicita que los buscadores no indexen el portal; no restringe el acceso.
 
-Favoritos y direcciones personalizadas se guardan únicamente en este navegador y dispositivo. No se trasladan desde la versión alojada en otro dominio. No introducir contraseñas, tokens ni credenciales en las direcciones. Los enlaces aceptan HTTP y HTTPS sin credenciales.
+Favoritos y personalizaciones se guardan únicamente en este navegador y dispositivo. No se trasladan desde la versión alojada en otro dominio. No introducir contraseñas, tokens ni credenciales en las direcciones. Los enlaces aceptan HTTP y HTTPS sin credenciales.
+
+### Personalizar el dashboard
+
+Abrir el engranaje «Personalizar dashboard» y desplegar la aplicación deseada. Permite editar nombre, bajada, sección, etiqueta, enlace y estado (Disponible / Pendiente de implementación). Guardar cambios actualiza las tarjetas y la búsqueda. Una aplicación pendiente muestra su estado y no ofrece enlace para abrirla; puede conservar su dirección para una futura activación.
+
+«Restablecer valores» prepara los valores del proyecto dentro del formulario; se aplican al guardar. Cerrar o pulsar Escape descarta las ediciones sin guardar. Los favoritos se conservan al personalizar o restablecer.
+
+La configuración se guarda en `prodigo-hub-apps-v2` como diferencias respecto de los valores del proyecto, de modo que las actualizaciones futuras puedan mejorar los valores no personalizados. Se incorporan los enlaces anteriores de `prodigo-hub-urls-v1`, excepto el enlace local de Tienda, que se retira al quedar pendiente. La migración de los accesos antiguos de portada e historias sigue funcionando.
 
 ## Mantenimiento
 
@@ -45,7 +55,7 @@ Favoritos y direcciones personalizadas se guardan únicamente en este navegador 
 - `app.js`: directorio de aplicaciones, búsqueda, favoritos y configuración.
 - `icon.svg`: icono del portal.
 
-Para agregar o actualizar una aplicación, editar la lista `apps` de `app.js`. Para cambiar una dirección solo en el dispositivo actual, usar el botón de configuración del portal.
+Para agregar una aplicación o cambiar los valores compartidos del proyecto, editar la lista `defaults` de `app.js`. Para personalizar las tarjetas en el dispositivo actual, usar el engranaje del portal.
 
 Verificación de JavaScript: `node --check app.js`.
 
