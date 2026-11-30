@@ -38,10 +38,25 @@ function cleanSettings(value){
   result[app.id]=clean;
  }return result;
 }
-let settings=cleanSettings(read(configKey,{}));
+const savedConfig=read(configKey,{});
+let settings=cleanSettings(savedConfig);
+function cleanCustomApps(value){
+ if(!Array.isArray(value))return [];const result=[];const seen=new Set(defaults.map(app=>app.id));
+ for(const item of value){
+  if(!item||typeof item!=='object'||typeof item.id!=='string'||!/^custom-[a-z0-9-]{1,80}$/.test(item.id)||seen.has(item.id))continue;
+  if(typeof item.title!=='string'||!item.title.trim()||item.title.length>textLimits.title)continue;
+  const app={id:item.id,title:item.title.trim(),description:'',kind:'Aplicación',group:'colecciones',status:'pending',url:'',icon:'grid',color:'#edf1f1',ink:'#4f7373',keywords:'',custom:true};
+  for(const key of ['description','kind'])if(typeof item[key]==='string'&&item[key].length<=textLimits[key])app[key]=item[key].trim();
+  if(['colecciones','contenidos'].includes(item.group))app.group=item.group;
+  if(['active','pending'].includes(item.status))app.status=item.status;
+  if(typeof item.url==='string'&&item.url.length<=2000&&(item.url===''||validURL(item.url)))app.url=item.url;
+  seen.add(app.id);result.push(app);
+ }return result;
+}
+let customApps=cleanCustomApps(savedConfig?.customApps);
 // Preserve existing custom links; the unimplemented store starts without its old local URL.
 for(const app of defaults){if(app.id!=='tienda'&&validURL(urls[app.id])&&!Object.hasOwn(settings[app.id]||{},'url'))settings[app.id]={...settings[app.id],url:urls[app.id]};}
-let apps=defaults.map(app=>({...app,...settings[app.id]}));
+let apps=[...defaults.map(app=>({...app,...settings[app.id]})),...customApps];
 let savedFavorites=read('prodigo-hub-favorites-v1',[]);let favorites=new Set(Array.isArray(savedFavorites)?savedFavorites.filter(id=>apps.some(a=>a.id===id)):[]);
 const $=id=>document.getElementById(id);let view='todas';let toastTimer;
 function destination(app){return app.status==='pending'?'':app.url;}
@@ -60,6 +75,7 @@ function makeCard(app){
  article.querySelector('.card-bottom').append(launch);return article;
 }
 function render(){
+ document.querySelector('.nav-count').textContent=String(apps.length);
  const query=norm($('search').value.trim());const visible=apps.filter(app=>(view==='todas'||app.group===view||(view==='favoritos'&&favorites.has(app.id)))&&norm(app.title+' '+app.description+' '+app.keywords).includes(query));
  $('view-title').textContent=views[view][0];$('view-description').textContent=views[view][1];$('result-count').textContent=`${visible.length} ${visible.length===1?'aplicación':'aplicaciones'}`;
  $('apps').replaceChildren();for(const group of ['colecciones','contenidos']){const filtered=visible.filter(app=>app.group===group);if(!filtered.length)continue;const section=document.createElement('section');section.className='app-group';const heading=document.createElement('div');heading.className='section-heading';const h2=document.createElement('h2');h2.textContent=group==='colecciones'?'Colecciones y patrimonio':'Contenidos y tienda';heading.append(h2);const grid=document.createElement('div');grid.className='cards';filtered.forEach(app=>grid.append(makeCard(app)));section.append(heading,grid);$('apps').append(section);}
@@ -80,35 +96,48 @@ function configField(app,key,labelText,options){
  if(options){for(const [value,text] of options){const option=document.createElement('option');option.value=value;option.textContent=text;input.append(option);}}
  else if(key==='description'){input.rows=3;input.maxLength=textLimits.description;}
  else{input.type=key==='url'?'url':'text';input.maxLength=textLimits[key]||2000;input.autocomplete='off';if(key==='url'){input.placeholder='https://';input.spellcheck=false;}}
- input.value=app[key];if(['title','description','kind'].includes(key))input.required=true;label.append(input);return label;
+ input.value=app[key];if(key==='title'||(!app.custom&&['description','kind'].includes(key)))input.required=true;label.append(input);return label;
 }
+let configDraft=[];
+function readDraft(){return configDraft.map(app=>{const item={...app};for(const key of ['title','description','group','status','kind','url'])item[key]=$(key+'-'+app.id).value.trim();return item;});}
 function fillConfig(values,focusId){
+ configDraft=values.map(app=>({...app}));
  $('config-fields').replaceChildren();for(const app of values){
   const details=document.createElement('details');details.className='config-app';details.dataset.app=app.id;details.open=app.id===focusId;
-  const summary=document.createElement('summary');summary.textContent=app.title;details.append(summary);
+  const summary=document.createElement('summary');summary.textContent=app.title||'Nueva aplicación';details.append(summary);
   const fields=document.createElement('div');fields.className='config-app-fields';
   fields.append(configField(app,'title','Nombre'),configField(app,'description','Bajada'));
   const row=document.createElement('div');row.className='config-row';row.append(configField(app,'group','Sección',[['colecciones','Colecciones y patrimonio'],['contenidos','Contenidos y tienda']]),configField(app,'status','Estado',[['active','Disponible'],['pending','Pendiente de implementación']]));
   fields.append(row,configField(app,'kind','Etiqueta'),configField(app,'url','Enlace'));
   const url=fields.querySelector('[name="url-'+app.id+'"]');const status=fields.querySelector('[name="status-'+app.id+'"]');
   const sync=()=>{url.disabled=status.value==='pending';};status.onchange=sync;sync();
-  fields.querySelector('[name="title-'+app.id+'"]').addEventListener('input',event=>{summary.textContent=event.target.value.trim()||app.title;});
+  fields.querySelector('[name="title-'+app.id+'"]').addEventListener('input',event=>{summary.textContent=event.target.value.trim()||'Nueva aplicación';});
+  if(app.custom){const remove=document.createElement('button');remove.type='button';remove.className='remove-app text-button';remove.textContent='Quitar aplicación';remove.setAttribute('aria-label',`Quitar ${app.title||'nueva aplicación'} del dashboard`);remove.onclick=()=>{fillConfig(readDraft().filter(item=>item.id!==app.id));$('add-app').focus();};fields.append(remove);}
   details.append(fields);$('config-fields').append(details);
  }
 }
 function openConfig(focusId){$('config-error').textContent='';fillConfig(apps,focusId);$('config').showModal();if(focusId)$('title-'+focusId).focus();}
 $('settings').onclick=()=>openConfig();$('close-config').onclick=()=>$('config').close();
-$('restore').onclick=()=>{fillConfig(defaults);$('config-error').textContent='';};
+$('add-app').onclick=()=>{
+ const id='custom-'+(typeof crypto.randomUUID==='function'?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
+ const draft=readDraft();draft.push({id,title:'',description:'',kind:'Aplicación',group:'colecciones',status:'pending',url:'',icon:'grid',color:'#edf1f1',ink:'#4f7373',keywords:'',custom:true});
+ fillConfig(draft,id);$('config-error').textContent='';$('title-'+id).focus();
+};
+$('restore').onclick=()=>{fillConfig([...defaults,...readDraft().filter(app=>app.custom)]);$('config-error').textContent='';};
 // Expand collapsed editors before native validation focuses an invalid field.
 $('config-form').addEventListener('invalid',event=>{const details=event.target.closest('details');if(details)details.open=true;},true);
 $('config-form').onsubmit=event=>{
- event.preventDefault();const next={};for(const app of defaults){const item={};
-  for(const key of ['title','description','group','status','kind','url'])item[key]=$(key+'-'+app.id).value.trim();
-  if(item.url&&!validURL(item.url)){$('config-error').textContent=`Revisá el enlace de ${item.title}: usá http:// o https:// sin credenciales.`;$('url-'+app.id).closest('details').open=true;$('url-'+app.id).focus();return;}
-  next[app.id]={};for(const key of Object.keys(item)){if(item[key]!==app[key])next[app.id][key]=item[key];}
+ event.preventDefault();const next={};const draft=readDraft();for(const item of draft){
+  if(!item.title){$('config-error').textContent='Completá el nombre de la nueva aplicación.';$('title-'+item.id).closest('details').open=true;$('title-'+item.id).focus();return;}
+  if(item.url&&!validURL(item.url)){$('config-error').textContent=`Revisá el enlace de ${item.title}: usá http:// o https:// sin credenciales.`;$('url-'+item.id).closest('details').open=true;$('url-'+item.id).focus();return;}
+  const app=defaults.find(app=>app.id===item.id);if(!app)continue;
+  next[app.id]={};for(const key of ['title','description','group','status','kind','url']){if(item[key]!==app[key])next[app.id][key]=item[key];}
  }
+ next.customApps=cleanCustomApps(draft.filter(app=>app.custom));
  if(save(configKey,next)){
-  settings=cleanSettings(next);apps=defaults.map(app=>({...app,...settings[app.id]}));
+  settings=cleanSettings(next);customApps=next.customApps;apps=[...defaults.map(app=>({...app,...settings[app.id]})),...customApps];
+  favorites=new Set([...favorites].filter(id=>apps.some(app=>app.id===id)));
+  try{localStorage.setItem('prodigo-hub-favorites-v1',JSON.stringify([...favorites]));}catch{}
   // The v2 save supersedes old URL-only preferences, including after restoring defaults.
   try{localStorage.removeItem('prodigo-hub-urls-v1');}catch{}
   $('config').close();render();toast('Personalización guardada.');

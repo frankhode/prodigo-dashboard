@@ -8,8 +8,8 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Pródigo · Administración</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=customize2">
-  <script src="app.js?v=customize2" defer></script>
+  <link rel="stylesheet" href="style.css?v=customize3">
+  <script src="app.js?v=customize3" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Ir al contenido</a>
@@ -43,8 +43,9 @@
   </div>
   <dialog id="config" aria-labelledby="config-title">
     <form id="config-form"><div class="dialog-heading"><div><p class="eyebrow">CONFIGURACIÓN</p><h2 id="config-title">Personalizar dashboard</h2></div><button type="button" class="icon-button" id="close-config" aria-label="Cerrar"><span data-icon="close"></span></button></div>
-      <p class="config-note">Editá el nombre, la bajada, la sección, el estado y el enlace de cada aplicación. Los cambios se guardan en este navegador.</p>
-      <div id="config-fields"></div><p id="config-error" role="alert"></p><div class="dialog-footer"><button type="button" class="text-button" id="restore">Restablecer valores</button><button type="submit" class="primary">Guardar cambios</button></div>
+      <p class="config-note">Editá las tarjetas o agregá nuevas aplicaciones. Los cambios se guardan en este navegador.</p>
+      <button type="button" class="add-app" id="add-app">+ Agregar aplicación</button>
+      <div id="config-fields"></div><p id="config-error" role="alert"></p><div class="dialog-footer"><button type="button" class="text-button" id="restore">Restablecer valores iniciales</button><button type="submit" class="primary">Guardar cambios</button></div>
     </form>
   </dialog>
   <div id="toast" role="status" class="toast" hidden></div>

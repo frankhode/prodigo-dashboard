@@ -44,7 +44,11 @@ Favoritos y personalizaciones se guardan únicamente en este navegador y disposi
 
 Abrir el engranaje «Personalizar dashboard» y desplegar la aplicación deseada. Permite editar nombre, bajada, sección, etiqueta, enlace y estado (Disponible / Pendiente de implementación). Guardar cambios actualiza las tarjetas y la búsqueda. Una aplicación pendiente muestra su estado y no ofrece enlace para abrirla; puede conservar su dirección para una futura activación.
 
-«Restablecer valores» prepara los valores del proyecto dentro del formulario; se aplican al guardar. Cerrar o pulsar Escape descarta las ediciones sin guardar. Los favoritos se conservan al personalizar o restablecer.
+«Restablecer valores iniciales» prepara los valores del proyecto dentro del formulario; se aplican al guardar. Cerrar o pulsar Escape descarta las ediciones sin guardar. Los favoritos se conservan al personalizar o restablecer.
+
+**Agregar aplicaciones:** pulsar «+ Agregar aplicación» en la configuración, completar el nombre y elegir sección, estado y enlace. La bajada y la etiqueta son editables. Las aplicaciones nuevas comienzan como pendientes y pueden guardarse sin dirección; cuando estén listas, cambiar el estado a «Disponible» e indicar su enlace. Aparecen en las tarjetas, el buscador, los favoritos y los contadores.
+
+Las aplicaciones agregadas pueden quitarse desde su ficha de configuración. La eliminación se aplica únicamente al pulsar «Guardar cambios»; cerrar el formulario descarta esa eliminación. No afecta a la aplicación enlazada ni a sus datos. «Restablecer valores iniciales» restablece las tarjetas del proyecto y conserva las aplicaciones agregadas. Las altas se guardan en el mismo navegador, dentro de `customApps` en `prodigo-hub-apps-v2`.
 
 La configuración se guarda en `prodigo-hub-apps-v2` como diferencias respecto de los valores del proyecto, de modo que las actualizaciones futuras puedan mejorar los valores no personalizados. Se incorporan los enlaces anteriores de `prodigo-hub-urls-v1`, excepto el enlace local de Tienda, que se retira al quedar pendiente. La migración de los accesos antiguos de portada e historias sigue funcionando.
 
@@ -55,7 +59,7 @@ La configuración se guarda en `prodigo-hub-apps-v2` como diferencias respecto d
 - `app.js`: directorio de aplicaciones, búsqueda, favoritos y configuración.
 - `icon.svg`: icono del portal.
 
-Para agregar una aplicación o cambiar los valores compartidos del proyecto, editar la lista `defaults` de `app.js`. Para personalizar las tarjetas en el dispositivo actual, usar el engranaje del portal.
+Para agregar una aplicación en el dispositivo actual, usar el engranaje y «Agregar aplicación». Para incorporar una aplicación para todos los usuarios o cambiar los valores compartidos del proyecto, editar la lista `defaults` de `app.js`.
 
 Verificación de JavaScript: `node --check app.js`.
 
