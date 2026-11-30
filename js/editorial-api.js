@@ -10,10 +10,11 @@ function remember(value) {
   session = value;
   try { if(value)sessionStorage.setItem(sessionKey,JSON.stringify(value));else sessionStorage.removeItem(sessionKey); } catch { /* In-memory session remains usable. */ }
 }
-async function raw(path,{method='GET',body,token,headers={},...options}={}) {
+async function raw(path,{method='GET',body,token,headers={},responseType='json',...options}={}) {
   let response;
   try { response = await fetch(config.url+path,{method,cache:'no-store',signal:AbortSignal.timeout(25000),headers:{apikey:config.key,...(token?{Authorization:`Bearer ${token}`} : {}),...(body && !(body instanceof Blob)?{'Content-Type':'application/json'}:{}),...headers},...(body?{body:body instanceof Blob?body:JSON.stringify(body)}:{}),...options}); }
   catch { throw Error('No se pudo conectar. Revisá tu conexión y volvé a intentar; tus cambios siguen en pantalla.'); }
+  if(response.ok&&responseType==='blob')return response.blob();
   const result = await response.json().catch(()=>null);
   if (!response.ok) {
     let message = result?.message || result?.msg || result?.error_description || 'No se pudo completar la operación.';
@@ -33,6 +34,14 @@ async function authorized(path,options={}) {
   if (!session.expires_at || session.expires_at<Date.now()/1000+60)await refresh();
   try { return await raw(path,{...options,token:session.access_token}); }
   catch(error) { if(error.status!==401)throw error;await refresh();return raw(path,{...options,token:session.access_token}); }
+}
+function storagePath(path){
+  if(typeof path!=='string'||!path||path.split('/').some(part=>!part||part==='.'||part==='..'))throw Error('La ruta de la imagen no es válida.');
+  return path.split('/').map(encodeURIComponent).join('/');
+}
+async function allRows(table,select,order,size=200){
+  const rows=[];
+  for(let offset=0;;offset+=size){const page=await authorized('/rest/v1/'+table+'?'+new URLSearchParams({select,order,limit:String(size),offset:String(offset)}));rows.push(...page);if(page.length<size)return rows;}
 }
 export const api = {
   get signedIn(){return !!session},
@@ -56,6 +65,17 @@ export const api = {
   },
   async get(id){const rows=await authorized(`/rest/v1/editorial_posts?id=eq.${encodeURIComponent(id)}&select=*`);if(!rows.length)throw Error('La publicación fue borrada.');return rows[0];},
   async save(row,document,action='save') {return authorized('/rest/v1/rpc/save_editorial_post',{method:'POST',body:{p_id:row.id,p_revision:row.revision,p_document:document,p_action:action}});},
+  async inventoryMedia(){
+    return allRows('inventory_items','id,number,code,category,brand,model,manufacture_date,notes,guided_details,photo_path,extra_photos','number.asc');
+  },
+  async machineMedia(){try{return await allRows('machine_catalog_records','inventory_code,payload','inventory_code.asc',20);}catch(error){if(['PGRST205','42P01'].includes(error.code))throw Error('El catálogo compartido de máquinas todavía no está disponible.');throw error;}},
+  async inventoryPhotoURL(path){
+    const result=await authorized('/storage/v1/object/sign/inventory-photos/'+storagePath(path),{method:'POST',body:{expiresIn:3600}});
+    const signed=result.signedURL||result.signedUrl;
+    if(!signed)throw Error('No se pudo abrir la foto del inventario.');
+    return new URL(signed.startsWith('/object/')?'/storage/v1'+signed:signed,config.url+'/storage/v1/').href;
+  },
+  async inventoryPhotoBlob(path){return authorized('/storage/v1/object/authenticated/inventory-photos/'+storagePath(path),{responseType:'blob'});},
   async upload(blob) {
     const path = `${session.user.id}/${crypto.randomUUID()}.webp`;
     await authorized(`/storage/v1/object/editorial-media/${path}`,{method:'POST',body:blob,headers:{'Content-Type':'image/webp','Cache-Control':'31536000'}});

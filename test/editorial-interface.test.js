@@ -9,6 +9,8 @@ test('publication interface creates, saves, publishes, archives, restores, delet
  const {window}=dom;
  Object.assign(globalThis,{Event:window.Event,window,document:window.document,localStorage:window.localStorage,sessionStorage:window.sessionStorage});
  window.scrollTo=()=>{};
+ window.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
+ window.HTMLDialogElement.prototype.close=function(value){this.returnValue=value;this.open=false;this.dispatchEvent(new window.Event('close'));};
  const dialog=window.document.getElementById('confirmDialog');
  dialog.showModal=()=>{dialog.open=true};dialog.close=value=>{dialog.returnValue=value;dialog.open=false;dialog.dispatchEvent(new window.Event('close'));};
  sessionStorage.setItem('prodigo-editorial-session-v1',JSON.stringify({access_token:'test-access',refresh_token:'test-refresh',expires_at:Date.now()/1000+3600,user:{id:userId}}));
@@ -37,7 +39,16 @@ test('publication interface creates, saves, publishes, archives, restores, delet
  $('title').textContent='Una historia real';$('title').dispatchEvent(new window.Event('input'));
  const text=$('composer').querySelector('.text');text.innerHTML='<p>Contenido para publicar.</p>';text.dispatchEvent(new window.Event('input'));
  assert.equal($('slug').value,'una-historia-real');
+ $('composer').querySelector('[data-action="image"]').click();
+ document.getElementById('media-url').value='https://example.com/block.webp';
+ document.getElementById('media-alt').value='Imagen del texto';
+ document.getElementById('media-insert').click();
+ await tick(()=>$('composer').querySelector('.picture img')?.src==='https://example.com/block.webp');
+ $('uploadCover').click();document.getElementById('media-url').value='https://example.com/cover.webp';document.getElementById('media-insert').click();
+ await tick(()=>$('cover').value==='https://example.com/cover.webp');
  await click('save');assert.equal(records.size,1);assert.equal($('status').textContent,'Borrador guardado en Pródigo');
+ assert.equal([...records.values()][0].document.blocks[0].img,'https://example.com/block.webp');
+ assert.equal([...records.values()][0].document.cover,'https://example.com/cover.webp');
  assert.equal([...records.values()][0].document.blocks[0].text,'<p>Contenido para publicar.</p>');
  await confirm('publish');assert.equal($('postState').textContent,'Publicada');assert.equal($('publicLink').hidden,false);assert.equal($('publicLink').href,'https://frankhode.github.io/prodigo-site/historias/publicacion.html?slug=una-historia-real');assert.equal($('slug').disabled,true);
  await click('libraryButton');assert.equal($('postList').querySelectorAll('article').length,1);

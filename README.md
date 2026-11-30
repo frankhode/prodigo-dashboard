@@ -95,3 +95,15 @@ Ambos repositorios siguen compartiendo el origen frankhode.github.io; la separac
 ### Composición Gulliver anterior
 
 En «Otras versiones» se conserva `editor/gulliver.html`, el editor de composición que estaba incrustado en el artículo de demostración. Mantiene su clave de borrador `prodigo-gulliver-collage-v1`. La versión de prodigo-site/historias/gulliver.html queda solo para lectura.
+
+## Insertar imágenes
+
+El estudio editorial, sus portadas y el editor de portada del museo comparten el selector **URL · Biblioteca Pródigo · Subir imagen**.
+
+- **URL:** enlaza directamente una imagen HTTP/HTTPS y permite editar descripción y epígrafe.
+- **Biblioteca Pródigo:** busca con miniaturas en las fotos principal y complementarias de inventario, las imágenes del catálogo compartido de máquinas, las colecciones fotográficas del catalogador y las imágenes utilizadas por otras publicaciones. Se buscan códigos, marcas, modelos, autores, números, notas y demás metadatos disponibles. Las fuentes se consultan por separado para no bloquear toda la biblioteca si una no está disponible.
+- **Subir imagen:** admite JPG, PNG o WEBP de hasta 40 MB. Conserva proporciones y aplica los límites del inventario: lado mayor de hasta 1200 px y tamaño de hasta 150 KiB (153600 bytes), con reducción progresiva si es necesario. El recurso editorial se guarda como WEBP, que es el formato permitido por su bucket actual; el inventario usa JPEG. No se amplían imágenes pequeñas.
+
+Las fotos privadas de Supabase se consultan con los permisos existentes del usuario. Las URLs firmadas se usan únicamente para mostrar miniaturas y vista previa. Al insertar desde la biblioteca se descarga la imagen elegida, se reduce y se crea una copia editorial estable: no se publica el enlace temporal ni se modifica el original. No se insertan automáticamente notas privadas como epígrafes. La biblioteca requiere ingresar con una cuenta de Pródigo.
+
+En el estudio, los archivos reducidos se guardan en el bucket editorial existente. En el editor de portada se incrustan en el JSON, conservando su flujo de publicación actual. Las cargas se realizan al pulsar **Usar imagen**; cancelar no reemplaza la imagen anterior. Ante un error se conserva la selección y se puede reintentar. No requiere migraciones SQL ni cambios de permisos.

@@ -1,9 +1,10 @@
 import {editor} from './composer.js';
+import {pickImage} from '../js/image-picker.js';
 import {api} from '../js/editorial-api.js';
 import {normalizeDocument,validatePublication,slugify,safeURL,escapeHTML,publicationHref} from '../js/editorial-content.js';
 const $=id=>document.getElementById(id);
 const labels={draft:'Borrador',published:'Publicada',archived:'Archivada'};
-let member=null,rows=[],current=null,working=false,uploadTarget='block',checkpointTimer;
+let member=null,rows=[],current=null,working=false,checkpointTimer;
 const checkpointKey=()=>`prodigo-editorial-recovery-${member?.user_id}`;
 function notify(message){$('message').textContent=message;$('message').hidden=!message;}
 function confirmAction(title,text,label='Confirmar'){
@@ -108,21 +109,17 @@ async function persist(action){
   else notify({publish:'Publicación actualizada en el sitio.',archive:'Publicación archivada.',restore:'Restaurada como borrador.',unpublish:'Publicación retirada a borrador.'}[action]);
 }
 for(const [id,action] of [['save','save'],['publish','publish'],['archive','archive'],['restore','restore'],['unpublish','unpublish'],['deletePost','delete']])$(id).onclick=()=>run(async()=>{notify('');checkpoint();await persist(action);});
-document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(current&&!working&&current.status!=='archived')$('save').click();}});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(current&&!working&&current.status!=='archived'&&!document.querySelector('dialog[open]'))$('save').click();}});
 $('recoverLocal').onclick=()=>{try{renderCopies();$('recoveryList').hidden=!$('recoveryList').hidden;}catch(error){notify(error.message);}};
 $('recoverLegacy').onclick=()=>run(async()=>{if(!await mayLeave())return;const saved=localStorage.getItem('prodigo-editor-gulliver-v1');if(!saved)throw Error('No hay un borrador del editor anterior en este navegador. Podés importar un JSON.');newDocument(JSON.parse(saved));});
 $('demoPost').onclick=()=>run(async()=>{if(await mayLeave())newDocument(editor.demo());});
-for(const [id,target]of [['uploadImage','block'],['uploadCover','cover']])$(id).onclick=()=>{uploadTarget=target;$('imageFile').click();};
-$('imageFile').onchange=()=>{const file=$('imageFile').files[0];$('imageFile').value='';if(!file)return;run(async()=>{
-  if(current?.status==='archived')throw Error('Restaurá la publicación antes de editarla.');
-  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>25*1024*1024)throw Error('Elegí una imagen JPG, PNG o WEBP de hasta 25 MB.');
-  const bitmap=await createImageBitmap(file);const ratio=Math.min(1,2200/Math.max(bitmap.width,bitmap.height));
-  const canvas=document.createElement('canvas');canvas.width=Math.round(bitmap.width*ratio);canvas.height=Math.round(bitmap.height*ratio);canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
-  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.88));if(!blob||blob.type!=='image/webp')throw Error('Este navegador no pudo convertir la imagen a WEBP.');
-  const url=await api.upload(blob);
-  if(uploadTarget==='cover'){$('cover').value=url;editor.mark();}else editor.image(url,file.name.replace(/\.[^.]+$/,''));
-  checkpoint();notify('Imagen cargada. Guardá el borrador para conservar el vínculo.');
-});};
+$('uploadImage').onclick=()=>editor.chooseImage('upload');
+$('uploadCover').onclick=async()=>{
+ if(current?.status==='archived')return;
+ const row=current,choice=await pickImage({url:$('cover').value,alt:$('coverAlt').value},{caption:false});
+ if(!choice||current!==row)return;
+ $('cover').value=choice.url;$('coverAlt').value=choice.alt;editor.mark();checkpoint();
+};
 // The import is a content replacement, never a change of database identity or revision.
 const importOriginal=$('importFile').onchange;
 $('importFile').onchange=async e=>{if(current?.status==='archived'){notify('Restaurá la publicación antes de importar contenido.');e.target.value='';return;}const stableSlug=current?.published_at?current.slug:null;await importOriginal(e);if(stableSlug)$('slug').value=stableSlug;};
