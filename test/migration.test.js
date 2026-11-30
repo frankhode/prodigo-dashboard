@@ -54,3 +54,18 @@ test('portada loads public data, keeps its local draft and previews on the publi
  assert.equal(JSON.parse(win.localStorage.getItem('prodigo-admin-home-v1')).hero.title,'Portada corregida');
  dom.window.close();
 });
+
+test('legacy Gulliver composition stays available only as a dashboard tool',async()=>{
+ const html=await readFile(new URL('editor/gulliver.html',root),'utf8');
+ const dom=new JSDOM(html,{url:'https://frankhode.github.io/prodigo-dashboard/editor/gulliver.html',runScripts:'outside-only'});
+ const win=dom.window;win.alert=()=>{};
+ const source=[...win.document.querySelectorAll('script')].find(script=>!script.src).textContent;
+ win.eval(source);
+ assert.equal(win.document.querySelector('.editor-toggle').textContent,'Editar composición');
+ win.document.querySelector('.editor-toggle').click();assert.equal(win.document.body.classList.contains('editing'),true);
+ win.document.getElementById('saveCollage').click();assert.ok(win.localStorage.getItem('prodigo-gulliver-collage-v1'));
+ const index=new JSDOM(await readFile(new URL('index.html',root),'utf8'),{url:'https://frankhode.github.io/prodigo-dashboard/'}).window.document;
+ assert.ok(index.querySelector('a[href="editor/gulliver.html"]'));
+ assert.equal(win.document.querySelector('link[href*="site-header"]').href,'https://frankhode.github.io/prodigo-site/css/site-header.css');
+ dom.window.close();
+});
