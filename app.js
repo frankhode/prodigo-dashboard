@@ -6,8 +6,8 @@ const apps=[
  {id:'inventario',title:'Inventario',description:'Registrar objetos, cargar fotografías y gestionar el patrimonio.',group:'colecciones',icon:'archive',kind:'Registro patrimonial',url:base+'Prodigo_inventario/',color:'#edf2ee',ink:'#4a6d56',keywords:'objetos carga masiva etiquetas barcode'},
  {id:'maquinas',title:'Máquinas de escribir',description:'Catalogar las máquinas y sus documentos relacionados.',group:'colecciones',icon:'keyboard',kind:'Catalogación',url:base+'prodigo-catalogador-maquinas/',color:'#edf0f5',ink:'#526782',keywords:'catalogador serie modelo ejemplares documentos'},
  {id:'fotografias',title:'Fotografías',description:'Catalogar imágenes, autores y colecciones fotográficas.',group:'colecciones',icon:'photo',kind:'Catalogación',url:base+'prodigo-catalogador/',color:'#f5efeb',ink:'#94644c',keywords:'catalogador bixio castiglioni rodin firmas reversos'},
- {id:'portada',title:'Portada del museo',description:'Editar imágenes, secciones y contenidos de la página principal.',group:'contenidos',icon:'home',kind:'Edición de portada',url:base+'prodigo-site/admin/',color:'#edf1f1',ink:'#4f7373',keywords:'sitio web administracion inicio'},
- {id:'historias',title:'Historias',description:'Componer artículos con textos, imágenes y diseños propios.',group:'contenidos',icon:'book',kind:'Estudio editorial',url:base+'prodigo-site/editor/',color:'#f2eef4',ink:'#786383',keywords:'editor articulo textos redes'},
+ {id:'portada',title:'Portada del museo',description:'Editar imágenes, secciones y contenidos de la página principal.',group:'contenidos',icon:'home',kind:'Edición de portada',url:base+'prodigo-dashboard/admin/',color:'#edf1f1',ink:'#4f7373',keywords:'sitio web administracion inicio'},
+ {id:'historias',title:'Historias',description:'Componer artículos con textos, imágenes y diseños propios.',group:'contenidos',icon:'book',kind:'Estudio editorial',url:base+'prodigo-dashboard/editor/',color:'#f2eef4',ink:'#786383',keywords:'editor articulo textos redes'},
  {id:'tienda',title:'Tienda',description:'Administrar las piezas y las imágenes del catálogo de venta.',group:'contenidos',icon:'shop',kind:'Panel en XAMPP',url:'',color:'#f5f0e8',ink:'#8a7147',keywords:'ventas abm precios productos php local'},
  {id:'visor',title:'Colecciones fotográficas',description:'Consultar las fotografías publicadas en el visualizador.',group:'colecciones',icon:'layers',kind:'Visualizador',url:base+'prodigo_colecciones_fotograficas/',color:'#edf1f5',ink:'#5c7285',keywords:'visor consulta bixio castiglioni rodin'}
 ];
@@ -17,6 +17,15 @@ function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fa
 function save(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{toast('El navegador no pudo guardar tus preferencias.');return false;}}
 function validURL(value){try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)&&!u.username&&!u.password;}catch{return false;}}
 const stored=read('prodigo-hub-urls-v1',{});let urls=stored&&typeof stored==='object'&&!Array.isArray(stored)?stored:{};
+// Upgrade old default locations without changing custom destinations or favorites.
+function appPath(path){return path.split('/').filter(part=>part&&part!=='index.html').join('/');}
+for(const [id,from,to] of [
+ ['portada',base+'prodigo-site/admin/',base+'prodigo-dashboard/admin/'],
+ ['historias',base+'prodigo-site/editor/',base+'prodigo-dashboard/editor/']
+]){
+ try{const previous=new URL(urls[id]);if(previous.origin===new URL(from).origin&&appPath(previous.pathname)===appPath(new URL(from).pathname))urls[id]=to;}catch{}
+}
+try{localStorage.setItem('prodigo-hub-urls-v1',JSON.stringify(urls));}catch{}
 let savedFavorites=read('prodigo-hub-favorites-v1',[]);let favorites=new Set(Array.isArray(savedFavorites)?savedFavorites.filter(id=>apps.some(a=>a.id===id)):[]);
 const $=id=>document.getElementById(id);let view='todas';let toastTimer;
 function destination(app){return validURL(urls[app.id])?urls[app.id]:app.url;}
