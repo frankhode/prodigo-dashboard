@@ -21,3 +21,29 @@ test('laboratorio: almacenamiento aislado y sin conexiones remotas',()=>{
  assert.match(script,/prodigo-knowledge-graph-experimental-v1/);
  assert.doesNotMatch(script,/\bfetch\s*\(|XMLHttpRequest|createClient\s*\(/);
 });
+
+
+test('laboratorio: buscador en el grafo enlaza sin cambiar el centro y evita duplicados',async()=>{
+ const {JSDOM}=await import('jsdom');
+ const dom=new JSDOM(html,{url:'https://lab.example/',runScripts:'dangerously'});
+ try{
+  const d=dom.window.document, get=id=>d.getElementById(id);
+  const q=get('graphQuery');
+  q.value='estudio de soportes';q.dispatchEvent(new dom.window.Event('input'));
+  assert.equal(get('graphResults').hidden,false);
+  const add=get('graphResults').querySelector('.addlink');
+  assert.ok(add);assert.equal(add.disabled,false);add.click();
+  assert.match(get('graphContext').textContent,/TX000001/);
+  const stored=JSON.parse(dom.window.localStorage.getItem('prodigo-knowledge-graph-experimental-v1'));
+  assert.equal(stored.edges.filter(e=>e.from==='TX000001'&&e.to==='TX000003').length,1);
+  assert.equal(get('graphResults').querySelector('.addlink').disabled,true);
+  assert.equal(get('graphResults').hidden,false);
+  get('graphResults').querySelector('.resultname').click();
+  assert.match(get('graphContext').textContent,/TX000003/);
+  assert.equal(get('graphResults').hidden,true);
+  q.value='TX000001';q.dispatchEvent(new dom.window.Event('input'));
+  assert.equal(get('graphResults').querySelector('.addlink').disabled,true);
+  get('graphKind').value='object';get('graphKind').dispatchEvent(new dom.window.Event('change'));
+  assert.equal(get('graphResults').querySelectorAll('.addlink').length,0);
+ }finally{dom.window.close()}
+});
