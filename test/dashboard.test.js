@@ -91,6 +91,6 @@ test('stored custom apps reject duplicate or unsafe IDs and cannot inject markup
  assert.equal(w.document.querySelectorAll('.card').length,11);const c=card(w,custom.title);assert.equal(c.querySelector('img'),null);assert.equal(c.querySelector('a'),null);assert.equal(c.querySelector('.open-app').textContent,'Configurar acceso');dom.window.close();
 });
 
-test('research beta has two links to the same isolated app',()=>{const dom=open(),w=dom.window;assert.equal(card(w,'Biblioteca de investigaciones').querySelector('a').href,'https://frankhode.github.io/prodigo-dashboard/lab/relations/?view=wiki');assert.equal(card(w,'Pizarras de investigación').querySelector('a').href,'https://frankhode.github.io/prodigo-dashboard/lab/relations/?view=board');dom.window.close()});
+test('research wiki and experimental board have distinct routes',()=>{const dom=open(),w=dom.window;assert.equal(card(w,'Biblioteca de investigaciones').querySelector('a').href,'https://frankhode.github.io/prodigo-dashboard/wiki/');assert.equal(card(w,'Pizarras de investigación').querySelector('a').href,'https://frankhode.github.io/prodigo-dashboard/lab/relations/?view=board');dom.window.close()});
 
 test('Exposiciones opens the exhibition module',()=>{const dom=open(),w=dom.window;assert.equal(card(w,'Exposiciones').querySelector('a').href,'https://frankhode.github.io/prodigo-dashboard/exposiciones/');assert.equal(card(w,'Exposiciones').closest('section').querySelector('h2').textContent,'Contenidos y tienda');dom.window.close()});
