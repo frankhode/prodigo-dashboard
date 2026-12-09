@@ -100,13 +100,15 @@ test('laboratorio: cliente real solamente lee catálogo y fotos, y autentica',as
  else if(url.endsWith('/auth/v1/user'))result={id:'user-test'};
  else if(url.includes('/inventory_members?'))result=[{user_id:'user-test',display_name:'Test'}];
  else if(url.includes('/inventory_items?'))result=[{code:'P001234',category:'Fotografía',guided_details:{fields:{'Título':'Retrato','Autor':'Bixio'}},manufacture_date:'ca. 1900',photo_path:'test/photo.jpg'}];
+ else if(url.includes('/research_texts?'))result=[{id:'text-id',code:'TX000001',title:'Nota real'}];
+ else if(url.includes('/research_links?'))result=[{text_id:'text-id',object_code:'P001234'}];
  else if(url.includes('/storage/v1/object/authenticated/'))return new Response(new Blob(['photo']),{status:200});
  else throw Error('Unexpected request '+url);
  return new Response(JSON.stringify(result),{status:200});
  };
  const context=createContext({URLSearchParams,fetch:mock});new Script(live).runInContext(context);
  const client=context.ProdigoLabLive.create(mock);
- await client.login('test@example.invalid','dummy');const rows=await client.inventory();await client.photo(rows[0].photo_path);
+ await client.login('test@example.invalid','dummy');const rows=await client.inventory();await client.photo(rows[0].photo_path);assert.equal((await client.texts())[0].code,'TX000001');assert.equal((await client.links())[0].object_code,'P001234');await client.researchPhoto('11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222.jpg');
  assert.equal(context.ProdigoLabLive.makeNodes(rows)[0].title,'Retrato');
  assert.match(context.ProdigoLabLive.makeNodes(rows)[0].catalogSearch,/Bixio/);
  assert.ok(calls.filter(([url])=>url.includes('/rest/')||url.includes('/storage/')).every(([,opts])=>opts.method==='GET'));
