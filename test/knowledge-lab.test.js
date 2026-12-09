@@ -90,3 +90,43 @@ test('laboratorio: fechas históricas y cronologías independientes de la ficha'
  get('spaceRemove').click();a=stored();assert.equal(a.spaces[0].placements.P900001,undefined);assert.ok(a.nodes.some(n=>n.id==='P900001'));
  }finally{dom.window.close()}
 });
+
+
+test('laboratorio: cliente real solamente lee catálogo y fotos, y autentica',async()=>{
+ const live=readFileSync(new URL('../lab/relations/live.js',import.meta.url),'utf8'), calls=[];
+ const mock=async(url,options)=>{calls.push([url,options]);let result;
+ if(url.includes('/auth/v1/token'))result={access_token:'test-token',refresh_token:'test-refresh',expires_in:3600};
+ else if(url.endsWith('/auth/v1/user'))result={id:'user-test'};
+ else if(url.includes('/inventory_members?'))result=[{user_id:'user-test',display_name:'Test'}];
+ else if(url.includes('/inventory_items?'))result=[{code:'P001234',category:'Fotografía',guided_details:{fields:{'Título':'Retrato','Autor':'Bixio'}},manufacture_date:'ca. 1900',photo_path:'test/photo.jpg'}];
+ else if(url.includes('/storage/v1/object/authenticated/'))return new Response(new Blob(['photo']),{status:200});
+ else throw Error('Unexpected request '+url);
+ return new Response(JSON.stringify(result),{status:200});
+ };
+ const context=createContext({URLSearchParams,fetch:mock});new Script(live).runInContext(context);
+ const client=context.ProdigoLabLive.create(mock);
+ await client.login('test@example.invalid','dummy');const rows=await client.inventory();await client.photo(rows[0].photo_path);
+ assert.equal(context.ProdigoLabLive.makeNodes(rows)[0].title,'Retrato');
+ assert.match(context.ProdigoLabLive.makeNodes(rows)[0].catalogSearch,/Bixio/);
+ assert.ok(calls.filter(([url])=>url.includes('/rest/')||url.includes('/storage/')).every(([,opts])=>opts.method==='GET'));
+ assert.ok(calls.every(([url])=>!url.includes('/rpc/')));
+ client.close();await assert.rejects(client.inventory(),/Ingresá/);
+});
+test('laboratorio: wiki y pizarra comparten textos, conexión no persiste objetos reales',async()=>{
+ const {JSDOM}=await import('jsdom');
+ const dom=new JSDOM(html,{url:'http://localhost:3000/',runScripts:'dangerously',beforeParse(w){
+  w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false};
+  w.confirm=()=>true;
+  w.ProdigoLabLive={create:()=>({login:async()=>({user_id:'u1',display_name:'Test'}),inventory:async()=>[{code:'P001234'}],close(){}}),makeNodes:()=>[{id:'P001234',kind:'object',title:'Objeto real',type:'Fotografía',catalogSearch:'Bixio'}]};
+ }});
+ try{
+ const d=dom.window.document,get=id=>d.getElementById(id);
+ get('loginShow').click();get('liveUser').value='test';get('livePass').value='dummy';await get('liveLogin').onsubmit({preventDefault(){}});
+ assert.match(get('connectionLabel').textContent,/solo lectura/);assert.equal(get('livePass').value,'');
+ get('wikiMode').click();get('new').click();get('fields').querySelector('input').value='Mi investigación';get('form').dispatchEvent(new dom.window.Event('submit',{cancelable:true}));
+ assert.match(get('details').textContent,/TX000001/);assert.match(get('details').textContent,/Mi investigación/);
+ get('boardMode').click();assert.match(get('list').textContent,/Mi investigación/);
+ assert.equal(dom.window.localStorage.getItem('prodigo-knowledge-graph-experimental-v1'),null);
+ get('liveClose').click();assert.match(get('connectionLabel').textContent,/ficticios/);assert.doesNotMatch(get('list').textContent,/Objeto real/);
+ }finally{dom.window.close()}
+});
