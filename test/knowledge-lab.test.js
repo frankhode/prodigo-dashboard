@@ -100,34 +100,40 @@ test('laboratorio: cliente real solamente lee catálogo y fotos, y autentica',as
  else if(url.endsWith('/auth/v1/user'))result={id:'user-test'};
  else if(url.includes('/inventory_members?'))result=[{user_id:'user-test',display_name:'Test'}];
  else if(url.includes('/inventory_items?'))result=[{code:'P001234',category:'Fotografía',guided_details:{fields:{'Título':'Retrato','Autor':'Bixio'}},manufacture_date:'ca. 1900',photo_path:'test/photo.jpg'}];
+ else if(url.includes('/research_texts?'))result=[{id:'text-id',code:'TX000001',title:'Nota real'}];
+ else if(url.includes('/research_links?'))result=[{text_id:'text-id',object_code:'P001234'}];
  else if(url.includes('/storage/v1/object/authenticated/'))return new Response(new Blob(['photo']),{status:200});
  else throw Error('Unexpected request '+url);
  return new Response(JSON.stringify(result),{status:200});
  };
  const context=createContext({URLSearchParams,fetch:mock});new Script(live).runInContext(context);
  const client=context.ProdigoLabLive.create(mock);
- await client.login('test@example.invalid','dummy');const rows=await client.inventory();await client.photo(rows[0].photo_path);
+ await client.login('test@example.invalid','dummy');const rows=await client.inventory();await client.photo(rows[0].photo_path);assert.equal((await client.texts())[0].code,'TX000001');assert.equal((await client.links())[0].object_code,'P001234');await client.researchPhoto('11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222.jpg');
  assert.equal(context.ProdigoLabLive.makeNodes(rows)[0].title,'Retrato');
  assert.match(context.ProdigoLabLive.makeNodes(rows)[0].catalogSearch,/Bixio/);
  assert.ok(calls.filter(([url])=>url.includes('/rest/')||url.includes('/storage/')).every(([,opts])=>opts.method==='GET'));
  assert.ok(calls.every(([url])=>!url.includes('/rpc/')));
  client.close();await assert.rejects(client.inventory(),/Ingresá/);
 });
-test('laboratorio: wiki y pizarra comparten textos, conexión no persiste objetos reales',async()=>{
+test('pizarra: lectura de TX definitivos y vínculos oficiales, nuevas relaciones solo locales',async()=>{
  const {JSDOM}=await import('jsdom');
+ let currentTitle='Investigación real',queries=0;
  const dom=new JSDOM(html,{url:'http://localhost:3000/',runScripts:'dangerously',beforeParse(w){
   w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false};
   w.confirm=()=>true;
-  w.ProdigoLabLive={create:()=>({login:async()=>({user_id:'u1',display_name:'Test'}),inventory:async()=>[{code:'P001234'}],close(){}}),makeNodes:()=>[{id:'P001234',kind:'object',title:'Objeto real',type:'Fotografía',catalogSearch:'Bixio'}]};
+  w.ProdigoLabLive={create:()=>({login:async()=>({user_id:'u1',display_name:'Test'}),inventory:async()=>{queries++;return [{code:'P001234'},{code:'P001235'}]},texts:async()=>[{id:'uuid1',code:'TX000001',title:currentTitle,body:'Texto definitivo'}],links:async()=>[{text_id:'uuid1',object_code:'P001234',relation:'Documenta'}],close(){}}),makeNodes:()=>[{id:'P001234',kind:'object',title:'Objeto real',type:'Fotografía',catalogSearch:'Bixio'},{id:'P001235',kind:'object',title:'Otra máquina'}]};
  }});
  try{
- const d=dom.window.document,get=id=>d.getElementById(id);
+ const d=dom.window.document,get=id=>d.getElementById(id),w=dom.window;
  get('loginShow').click();get('liveUser').value='test';get('livePass').value='dummy';await get('liveLogin').onsubmit({preventDefault(){}});
- assert.match(get('connectionLabel').textContent,/solo lectura/);assert.equal(get('livePass').value,'');
- get('wikiMode').click();get('new').click();get('fields').querySelector('input').value='Mi investigación';get('form').dispatchEvent(new dom.window.Event('submit',{cancelable:true}));
- assert.match(get('details').textContent,/TX000001/);assert.match(get('details').textContent,/Mi investigación/);
- get('boardMode').click();assert.match(get('list').textContent,/Mi investigación/);
- assert.equal(dom.window.localStorage.getItem('prodigo-knowledge-graph-experimental-v1'),null);
+ assert.match(get('connectionLabel').textContent,/solo lectura/);assert.equal(get('livePass').value,'');assert.equal(get('new').hidden,true);
+ assert.match(get('list').textContent,/Investigación real/);assert.match(get('list').textContent,/Objeto real/);
+ const pick=code=>[...get('list').querySelectorAll('button')].find(x=>x.textContent.includes(code)).click();
+ pick('TX000001');assert.match(get('details').textContent,/Texto definitivo/);assert.match(get('details').textContent,/Objeto real/);
+ [...get('details').querySelectorAll('button')].find(x=>x.textContent==='Ver vínculo de biblioteca').click();assert.doesNotMatch(get('details').textContent,/Desvincular|Editar relación/);
+ get('graphQuery').value='P001235';get('graphQuery').dispatchEvent(new w.Event('input'));get('graphResults').querySelector('.spaceadd').click();
+ const key='prodigo-pizarras-local-v2:u1';let saved=JSON.parse(w.localStorage.getItem(key));assert.ok(saved.spaces[0].members.includes('P001235'));assert.equal(saved.edges.length,0);assert.equal(saved.nodes,undefined);
+ currentTitle='Investigación actualizada';await get('liveRefresh').onclick();assert.ok(queries>=2);assert.match(get('list').textContent,/Investigación actualizada/);assert.ok(JSON.parse(w.localStorage.getItem(key)).spaces[0].members.includes('P001235'));
  get('liveClose').click();assert.match(get('connectionLabel').textContent,/ficticios/);assert.doesNotMatch(get('list').textContent,/Objeto real/);
  }finally{dom.window.close()}
 });

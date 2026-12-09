@@ -13,7 +13,7 @@ test('publication interface creates, saves, publishes, archives, restores, delet
  window.HTMLDialogElement.prototype.close=function(value){this.returnValue=value;this.open=false;this.dispatchEvent(new window.Event('close'));};
  const dialog=window.document.getElementById('confirmDialog');
  dialog.showModal=()=>{dialog.open=true};dialog.close=value=>{dialog.returnValue=value;dialog.open=false;dialog.dispatchEvent(new window.Event('close'));};
- sessionStorage.setItem('prodigo-editorial-session-v1',JSON.stringify({access_token:'test-access',refresh_token:'test-refresh',expires_at:Date.now()/1000+3600,user:{id:userId}}));
+ localStorage.setItem('sb-wgtircsltokentekqgdq-auth-token',JSON.stringify({access_token:'test-access',refresh_token:'test-refresh',expires_at:Date.now()/1000+3600,user:{id:userId}}));
  const records=new Map();const calls=[];let forceConflict=false;
  globalThis.fetch=async(url,options={})=>{
   const path=new URL(url).pathname;calls.push(path);

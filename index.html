@@ -9,7 +9,7 @@
   <title>Pródigo · Administración</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css?v=customize3">
-  <script src="app.js?v=wiki-production1" defer></script>
+  <script src="js/shared-session.js?v=1" defer></script><script src="app.js?v=shared-session1" defer></script><script src="js/dashboard-session.js?v=1" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Ir al contenido</a>
@@ -29,7 +29,7 @@
     <header class="topbar">
       <button class="icon-button mobile-menu" id="menu" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false"><span data-icon="menu"></span></button>
       <span class="breadcrumb">Pródigo <span>/</span> Administración</span>
-      <button class="icon-button" id="settings" title="Personalizar dashboard" aria-label="Personalizar dashboard"><span data-icon="settings"></span></button>
+      <button id="accountButton" type="button" class="text-button">Iniciar sesión</button><button class="icon-button" id="settings" title="Personalizar dashboard" aria-label="Personalizar dashboard"><span data-icon="settings"></span></button>
     </header>
     <main id="main">
       <div class="heading"><div><p class="eyebrow">TU MESA DE TRABAJO</p><h1 id="view-title">Todas las aplicaciones</h1><p class="intro" id="view-description">Un lugar para trabajar con las colecciones de Pródigo.</p></div><span class="workspace-label"><span data-icon="layers"></span>Espacio administrativo</span></div>
@@ -41,7 +41,7 @@
       <footer>Pródigo · Museo & colección<span>Las aplicaciones se abren en una nueva pestaña.</span></footer>
     </main>
   </div>
-  <dialog id="config" aria-labelledby="config-title">
+  <dialog id="accountDialog"><form id="accountForm"><div class="dialog-heading"><h2>Acceso a Pródigo</h2><button type="button" id="accountCancel" class="text-button">Cerrar</button></div><p>Una sesión para las aplicaciones de Pródigo de este navegador.</p><label>Usuario o correo <input id="accountIdentity" autocomplete="username" required></label><label>Contraseña <input id="accountPassword" type="password" autocomplete="current-password" required></label><p id="accountError" role="alert"></p><div class="dialog-footer"><button type="submit" class="primary">Ingresar</button></div></form></dialog><dialog id="config" aria-labelledby="config-title">
     <form id="config-form"><div class="dialog-heading"><div><p class="eyebrow">CONFIGURACIÓN</p><h2 id="config-title">Personalizar dashboard</h2></div><button type="button" class="icon-button" id="close-config" aria-label="Cerrar"><span data-icon="close"></span></button></div>
       <p class="config-note">Editá las tarjetas o agregá nuevas aplicaciones. Los cambios se guardan en este navegador.</p>
       <button type="button" class="add-app" id="add-app">+ Agregar aplicación</button>

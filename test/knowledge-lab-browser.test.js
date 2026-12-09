@@ -13,7 +13,8 @@ async function until(fn){for(let i=0;i<100;i++){try{const v=await fn();if(v)retu
 test('Chromium móvil: cuatro tarjetas, arrastre táctil real, superposición y fondo independiente',{skip:!chrome,timeout:45000},async()=>{
  const folder=await mkdtemp(join(tmpdir(),'prodigo-chrome-'));
  const html=await readFile(new URL('../lab/relations/index.html',import.meta.url)), live=await readFile(new URL('../lab/relations/live.js',import.meta.url));
- const server=createServer((req,res)=>{const isJS=req.url==='/live.js';res.setHeader('Content-Type',isJS?'application/javascript':'text/html; charset=utf-8');res.end(isJS?live:html)});
+ const shared=await readFile(new URL('../js/shared-session.js',import.meta.url));
+ const server=createServer((req,res)=>{const path=new URL(req.url,'http://localhost').pathname,isJS=path.endsWith('.js');res.setHeader('Content-Type',isJS?'application/javascript':'text/html; charset=utf-8');res.end(path.endsWith('/shared-session.js')?shared:isJS?live:html)});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const proc=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--no-first-run','--remote-debugging-port=0','--user-data-dir='+folder,'about:blank'],{stdio:'ignore'});
  let socket;
