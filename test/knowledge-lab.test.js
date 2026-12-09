@@ -158,3 +158,20 @@ test('laboratorio: añadir sin enlaces desde explorador y arrastrar con eventos 
  assert.notDeepEqual(a.spaces[0].positions.TX000001,p);
  }finally{dom.window.close()}
 });
+
+
+test('pizarra: miniaturas sin etiquetas, tamaños independientes del zoom y títulos completos en varias líneas',async()=>{
+ const {JSDOM}=await import('jsdom');
+ const dom=new JSDOM(html,{url:'https://lab.example/',runScripts:'dangerously'});
+ try{
+ const w=dom.window,d=w.document,get=id=>d.getElementById(id),card=()=>get('graph').querySelector('[data-node-id="TX000001"]');
+ const original=card();assert.ok(original.querySelector('.node-placeholder'));assert.equal(original.querySelectorAll('.node-title').length,0);
+ assert.equal([...original.querySelectorAll('text')].map(x=>x.textContent).join(''),'i');
+ const width=Number(original.querySelector('rect').getAttribute('width')),view=get('graph').getAttribute('viewBox');
+ get('nodeSize').value='large';get('nodeSize').dispatchEvent(new w.Event('change'));
+ assert.ok(Number(card().querySelector('rect').getAttribute('width'))>width);assert.equal(get('graph').getAttribute('viewBox'),view);
+ get('thumbToggle').click();const title=card().querySelector('.node-title');assert.ok(title.querySelectorAll('tspan').length>1);assert.equal([...title.querySelectorAll('tspan')].map(x=>x.textContent).join(' '),card().querySelector('title').textContent.replace(/^TX000001 · /,''));
+ assert.equal(JSON.parse(w.localStorage.getItem('prodigo-board-appearance-v1')).size,'large');
+ assert.equal(JSON.parse(w.localStorage.getItem('prodigo-board-appearance-v1')).thumbnails,false);
+ }finally{dom.window.close()}
+});
