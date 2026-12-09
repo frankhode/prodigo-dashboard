@@ -205,3 +205,36 @@ test('pizarra: selección múltiple, fechas corregibles y ubicación masiva ató
  get('multiToggle').click();get('selectAll').click();get('selectNone').click();assert.equal(get('batchPlace').disabled,true);get('endSelection').click();assert.equal(get('selectionbar').hidden,true);
  }finally{dom.window.close()}
 });
+
+
+test('cronología editable: estilo, distribución balanceada, preferencias manuales y fechas intactas',async()=>{
+ const {JSDOM}=await import('jsdom');
+ const dom=new JSDOM(html,{url:'https://lab.example/',runScripts:'dangerously',beforeParse(w){w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false};w.confirm=()=>true}});
+ try{
+ const w=dom.window,d=w.document,get=id=>d.getElementById(id),stored=()=>JSON.parse(w.localStorage.getItem('prodigo-knowledge-graph-experimental-v1'));
+ const submit=()=>get('form').dispatchEvent(new w.Event('submit',{cancelable:true}));
+ const fieldBy=label=>get([...get('fields').querySelectorAll('label')].find(l=>l.textContent===label).htmlFor);
+ const ids=['P900001','P900002','P900003','P900004'];
+ get('spaceNew').click();get('fields').querySelector('input').value='Distribución';submit();
+ get('timelineNew').click();fieldBy('Título').value='Cronología';submit();
+ for(const id of ids){get('graphQuery').value=id;get('graphQuery').dispatchEvent(new w.Event('input'));get('graphResults').querySelector('.spaceadd').click()}
+ get('multiToggle').click();get('selectAll').click();get('batchPlace').click();
+ for(const id of ids)get('batch-'+id).value='1900';submit();
+ const before=stored(),axis=before.spaces[0].axes[0];
+ const point=id=>get('graph').querySelector('[data-node-id="'+id+'"]').getAttribute('transform').match(/translate\(([^ ]+) ([^)]+)\)/).slice(1).map(Number);
+ const sides=()=>ids.map(id=>point(id)[1]<axis.y?'above':'below');
+ assert.equal(sides().filter(v=>v==='above').length,2);assert.equal(sides().filter(v=>v==='below').length,2);
+ const unique=new Set(ids.map(id=>point(id).join(',')));assert.equal(unique.size,4);
+ get('graph').querySelector('.timeline-axis').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));assert.equal(get('modalTitle').textContent,'Configurar cronología');
+ fieldBy('Desde (año)').value='1890';fieldBy('Hasta (año)').value='1910';fieldBy('Longitud de la línea (unidades del lienzo)').value='2400';fieldBy('Grosor de la línea').value='5';fieldBy('Color de la línea').value='#112233';fieldBy('Tamaño de las etiquetas').value='18';fieldBy('Color de las etiquetas').value='#445566';fieldBy('Subdivisión principal (años; 0 = automática)').value='5';fieldBy('Subdivisión secundaria (años; 0 = ninguna)').value='1';fieldBy('Modo').value='below';submit();
+ assert.ok(sides().every(x=>x==='below'));let after=stored();assert.equal(after.spaces[0].axes[0].width,2400);
+ const line=get('graph').querySelector('.axisline');assert.equal(line.getAttribute('stroke'),'#112233');assert.equal(line.getAttribute('stroke-width'),'5');assert.equal(get('graph').querySelectorAll('.axis-label').length,5);assert.equal(get('graph').querySelectorAll('.axis-minor').length,16);
+ get('graph').querySelector('[data-node-info="P900001"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
+ [...get('details').querySelectorAll('button')].find(b=>b.textContent==='↑ Arriba').click();
+ assert.equal(sides()[0],'above');assert.equal(stored().spaces[0].placements.P900001.side,'above');
+ get('sheetClose').click();get('timelineEdit').click();fieldBy('Desde (año)').value='1901';submit();assert.ok(get('error').textContent);assert.equal(stored().spaces[0].axes[0].start,1890);
+ fieldBy('Desde (año)').value='1890';fieldBy('Modo').value='above';fieldBy('Restablecer posiciones manuales al aplicar').checked=true;submit();assert.ok(sides().every(x=>x==='above'));assert.equal(stored().spaces[0].placements.P900001.side,undefined);
+ get('multiToggle').click();get('selectAll').click();get('batchSide').click();fieldBy('Ubicación').value='below';submit();assert.ok(sides().every(x=>x==='below'));assert.ok(ids.every(id=>stored().spaces[0].placements[id].side==='below'));
+ assert.deepEqual(stored().nodes,before.nodes);assert.deepEqual(stored().edges,before.edges);assert.ok(ids.every(id=>stored().spaces[0].placements[id].date==='1900'));
+ }finally{dom.window.close()}
+});
