@@ -175,3 +175,33 @@ test('pizarra: miniaturas sin etiquetas, tamaños independientes del zoom y tít
  assert.equal(JSON.parse(w.localStorage.getItem('prodigo-board-appearance-v1')).thumbnails,false);
  }finally{dom.window.close()}
 });
+
+
+test('pizarra: selección múltiple, fechas corregibles y ubicación masiva atómica',async()=>{
+ const {JSDOM}=await import('jsdom');
+ const dom=new JSDOM(html,{url:'https://lab.example/',runScripts:'dangerously',beforeParse(w){w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false}}});
+ try{
+ const w=dom.window,d=w.document,get=id=>d.getElementById(id),stored=()=>JSON.parse(w.localStorage.getItem('prodigo-knowledge-graph-experimental-v1'));
+ const submit=()=>get('form').dispatchEvent(new w.Event('submit',{cancelable:true}));
+ get('spaceNew').click();get('fields').querySelector('input').value='Cronología múltiple';submit();
+ get('timelineNew').click();get('fields').querySelector('input').value='Primera línea';submit();
+ const add=id=>{get('graphQuery').value=id;get('graphQuery').dispatchEvent(new w.Event('input'));get('graphResults').querySelector('.spaceadd').click()};
+ for(const id of ['P900001','P900002','TX000001'])add(id);
+ const initial=stored(),mesa=initial.spaces[0];
+ assert.equal(mesa.members.length,3);assert.equal(get('selectionbar').hidden,true);
+ get('multiToggle').click();
+ const select=id=>get('graph').querySelector('[data-node-id="'+id+'"]').dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+ select('P900001');select('P900002');assert.equal(get('selectionCount').textContent,'2 seleccionados');
+ assert.equal(get('graph').querySelectorAll('.multi-selected').length,2);
+ select('P900002');assert.equal(get('selectionCount').textContent,'1 seleccionados');
+ get('selectAll').click();assert.equal(get('selectionCount').textContent,'3 seleccionados');
+ get('batchPlace').click();assert.equal(get('modal').open,true);
+ assert.equal(get('batch-P900001').value,initial.nodes.find(n=>n.id==='P900001').historicalDate);
+ get('batch-P900001').value='1891–1893';get('batch-P900002').value='3000';get('batch-TX000001').value='';
+ submit();assert.ok(get('error').textContent);assert.deepEqual(stored().spaces[0].placements||{},mesa.placements||{});
+ get('batch-P900002').value='ca. 1901';submit();
+ const final=stored(),placed=final.spaces[0].placements;assert.equal(placed.P900001.date,'1891–1893');assert.equal(placed.P900002.date,'ca. 1901');assert.equal(placed.TX000001,undefined);
+ assert.deepEqual(final.nodes,initial.nodes);assert.deepEqual(final.edges,initial.edges);assert.equal(get('selectionbar').hidden,true);
+ get('multiToggle').click();get('selectAll').click();get('selectNone').click();assert.equal(get('batchPlace').disabled,true);get('endSelection').click();assert.equal(get('selectionbar').hidden,true);
+ }finally{dom.window.close()}
+});
