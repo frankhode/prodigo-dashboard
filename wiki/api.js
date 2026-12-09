@@ -1,0 +1,41 @@
+/* Wiki client: reads inventory, writes only research RPC and private research media. */
+(function(root){
+'use strict';
+const base='https://wgtircsltokentekqgdq.supabase.co',key='sb_publishable_IiOilYnrWkqTHhvZSLeU_w_F2WS54gi';
+const fields='id,number,code,category,brand,model,manufacture_date,type,notes,guided_details,photo_path';
+function create(fetcher=fetch){
+ let session=null,refreshing=null,generation=0,member=null;
+ async function request(path,{method='GET',body,token,blob=false,contentType}={}){
+  const r=await fetcher(base+path,{method,cache:'no-store',credentials:'omit',headers:{apikey:key,...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':contentType||'application/json'}:{})},...(body?{body:contentType?body:JSON.stringify(body)}:{})});
+  if(r.ok&&blob)return r.blob();
+  const value=await r.json().catch(()=>null);
+  if(!r.ok){const e=Error(value?.message||value?.msg||value?.error_description||'No se pudo consultar Pródigo.');e.status=r.status;e.code=value?.code;throw e}return value;
+ }
+ function accept(s){if(!s?.access_token||!s?.refresh_token)throw Error('Sesión inválida.');session={...s,expires_at:s.expires_at||Math.floor(Date.now()/1000)+(s.expires_in||0)}}
+ async function refresh(){if(!session?.refresh_token)throw Error('Ingresá nuevamente.');if(!refreshing){const g=generation;refreshing=request('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:session.refresh_token}}).then(s=>{if(g!==generation)throw Error('Sesión cerrada.');accept(s)}).finally(()=>refreshing=null)}return refreshing}
+ async function read(path,opts={}){
+  if(!session)throw Error('Ingresá para continuar.');if(session.expires_at<Date.now()/1000+60)await refresh();
+  try{return await request(path,{...opts,token:session.access_token})}catch(e){if(e.status!==401)throw e;await refresh();return request(path,{...opts,token:session.access_token})}
+ }
+ async function rows(table,select,order){const all=[];for(let offset=0;;offset+=200){const p=await read('/rest/v1/'+table+'?'+new URLSearchParams({select,order,limit:'200',offset:String(offset)}));if(!Array.isArray(p))throw Error('Respuesta inválida.');all.push(...p);if(p.length<200)return all}}
+ return {
+  async login(username,password){generation++;session=null;const identity=username.trim();try{const s=identity.includes('@')?await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email:identity,password}}):await request('/functions/v1/super-responder',{method:'POST',body:{username:identity,password}});accept(s);const user=await read('/auth/v1/user');const members=await read('/rest/v1/inventory_members?'+new URLSearchParams({select:'user_id,display_name',user_id:'eq.'+user.id,limit:'1'}));if(!members?.length)throw Error('Tu cuenta no está habilitada en el inventario.');member=members[0];return member}catch(e){session=null;throw e}},
+  async inventory(){const rows=[];for(let offset=0;;offset+=200){const page=await read('/rest/v1/inventory_items?'+new URLSearchParams({select:fields,order:'number.asc',limit:'200',offset:String(offset)}));if(!Array.isArray(page))throw Error('Respuesta de inventario inválida.');rows.push(...page);if(rows.length>25000)throw Error('El inventario excede el límite de este laboratorio.');if(page.length<200)return rows}},
+  async photo(path){if(typeof path!=='string'||!path||path.split('/').some(p=>!p||p==='.'||p==='..'))throw Error('Ruta de imagen inválida.');return read('/storage/v1/object/authenticated/inventory-photos/'+path.split('/').map(encodeURIComponent).join('/'),{blob:true})},
+  async texts(){return rows('research_texts','*','updated_at.desc,id.asc')},
+  async links(){return rows('research_links','*','id.asc')},
+  async save(id,revision,document,links){return read('/rest/v1/rpc/save_research_text',{method:'POST',body:{p_id:id,p_revision:revision,p_document:document,p_links:links}})},
+  async upload(file){if(!member)throw Error('Ingresá primero.');const extensions={'image/webp':'webp','image/jpeg':'jpg','image/png':'png'},ext=extensions[file.type];if(!ext||file.size>8388608)throw Error('Usá JPG, PNG o WEBP de hasta 8 MB.');const path=member.user_id+'/'+crypto.randomUUID()+'.'+ext;await read('/storage/v1/object/research-media/'+path,{method:'POST',body:file,contentType:file.type});return path},
+  async researchPhoto(path){if(!/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(webp|jpg|png)$/.test(path))throw Error('Ruta inválida.');return read('/storage/v1/object/authenticated/research-media/'+path,{blob:true})},
+  close(){generation++;session=null;member=null}
+ };
+}
+function makeNodes(rows){
+ return rows.filter(r=>/^P\d{6}$/.test(r.code)).map(r=>{
+ const f=r.guided_details?.fields||{},name=['Título','Título o descripción','Nombre del objeto','Tema o retratado','Lugar o tema','Título o tema','Producto o servicio','Tema'].map(k=>f[k]).find(v=>typeof v==='string'&&v.trim());
+ const title=[r.brand,r.model,f['Versión'],name].filter(v=>typeof v==='string'&&v.trim()).join(' · ')||r.category||r.code;
+ return {id:r.code,kind:'object',title,type:String(r.category||'Objeto'),historicalDate:String(r.manufacture_date||f.Fecha||f['Año']||''),catalogSearch:JSON.stringify([r.code,r.category,r.brand,r.model,r.type,r.manufacture_date,r.notes,f]),catalogDetails:[r.type,r.notes].filter(Boolean).join(' · ')};
+ });
+}
+root.ProdigoWiki={create,makeNodes};
+})(globalThis);
