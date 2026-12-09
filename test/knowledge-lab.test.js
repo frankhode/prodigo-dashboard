@@ -47,3 +47,25 @@ test('laboratorio: buscador en el grafo enlaza sin cambiar el centro y evita dup
   assert.equal(get('graphResults').querySelectorAll('.addlink').length,0);
  }finally{dom.window.close()}
 });
+
+
+test('laboratorio: mesas independientes, incorporación sin relación y conexión libre',async()=>{
+ const {JSDOM}=await import('jsdom');
+ const dom=new JSDOM(html,{url:'https://lab.example/',runScripts:'dangerously',beforeParse(w){w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false}}});
+ try{
+ const d=dom.window.document,get=id=>d.getElementById(id), stored=()=>JSON.parse(dom.window.localStorage.getItem('prodigo-knowledge-graph-experimental-v1'));
+ get('spaceNew').click();get('fields').querySelector('input').value='Mesa Bixio';get('form').dispatchEvent(new dom.window.Event('submit',{cancelable:true}));
+ let a=stored(),id=a.activeSpace;assert.ok(id);assert.equal(a.spaces[0].name,'Mesa Bixio');
+ const count=a.edges.length;
+ get('graphQuery').value='P900003';get('graphQuery').dispatchEvent(new dom.window.Event('input'));
+ get('graphResults').querySelector('.spaceadd').click();a=stored();assert.equal(a.edges.length,count);assert.ok(a.spaces[0].members.includes('P900003'));
+ get('spaceLink').click();
+ const target=get('graph').querySelector('[data-node-id="P900003"]');
+ target.dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:'Enter'}));
+ a=stored();assert.equal(a.edges.length,count+1);assert.ok(a.edges.some(e=>e.from==='TX000001'&&e.to==='P900003'));
+ get('spaceSelect').value='';get('spaceSelect').dispatchEvent(new dom.window.Event('change'));assert.equal(stored().activeSpace,'');
+ get('spaceSelect').value=id;get('spaceSelect').dispatchEvent(new dom.window.Event('change'));assert.equal(stored().spaces[0].members.length,2);
+ get('graph').querySelector('[data-node-id="P900003"]').dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:'Enter'}));
+ get('spaceRemove').click();a=stored();assert.equal(a.spaces[0].members.length,1);assert.equal(a.edges.length,count+1);assert.ok(a.nodes.some(n=>n.id==='P900003'));
+ }finally{dom.window.close()}
+});
