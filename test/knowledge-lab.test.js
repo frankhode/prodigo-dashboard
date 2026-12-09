@@ -228,7 +228,7 @@ test('cronología editable: estilo, distribución balanceada, preferencias manua
  get('graph').querySelector('.timeline-axis').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));assert.equal(get('modalTitle').textContent,'Configurar cronología');
  fieldBy('Desde (año)').value='1890';fieldBy('Hasta (año)').value='1910';fieldBy('Longitud de la línea (unidades del lienzo)').value='2400';fieldBy('Grosor de la línea').value='5';fieldBy('Color de la línea').value='#112233';fieldBy('Tamaño de las etiquetas').value='18';fieldBy('Color de las etiquetas').value='#445566';fieldBy('Subdivisión principal (años; 0 = automática)').value='5';fieldBy('Subdivisión secundaria (años; 0 = ninguna)').value='1';fieldBy('Modo').value='below';submit();
  assert.ok(sides().every(x=>x==='below'));let after=stored();assert.equal(after.spaces[0].axes[0].width,2400);
- const line=get('graph').querySelector('.axisline');assert.equal(line.getAttribute('stroke'),'#112233');assert.equal(line.getAttribute('stroke-width'),'5');assert.equal(get('graph').querySelectorAll('.axis-label').length,5);assert.equal(get('graph').querySelectorAll('.axis-minor').length,16);
+ const line=get('graph').querySelector('.axisline');assert.equal(line.getAttribute('stroke'),'#112233');assert.equal(line.getAttribute('stroke-width'),'5');assert.equal(get('graph').querySelectorAll('.axis-label').length,21);assert.equal(get('graph').querySelectorAll('.axis-intermediate').length,16);assert.equal(get('graph').querySelectorAll('.axis-minor').length,16);
  get('graph').querySelector('[data-node-info="P900001"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
  [...get('details').querySelectorAll('button')].find(b=>b.textContent==='↑ Arriba').click();
  assert.equal(sides()[0],'above');assert.equal(stored().spaces[0].placements.P900001.side,'above');
@@ -236,5 +236,25 @@ test('cronología editable: estilo, distribución balanceada, preferencias manua
  fieldBy('Desde (año)').value='1890';fieldBy('Modo').value='above';fieldBy('Restablecer posiciones manuales al aplicar').checked=true;submit();assert.ok(sides().every(x=>x==='above'));assert.equal(stored().spaces[0].placements.P900001.side,undefined);
  get('multiToggle').click();get('selectAll').click();get('batchSide').click();fieldBy('Ubicación').value='below';submit();assert.ok(sides().every(x=>x==='below'));assert.ok(ids.every(id=>stored().spaces[0].placements[id].side==='below'));
  assert.deepEqual(stored().nodes,before.nodes);assert.deepEqual(stored().edges,before.edges);assert.ok(ids.every(id=>stored().spaces[0].placements[id].date==='1900'));
+ }finally{dom.window.close()}
+});
+
+test('cronología: etiquetas intermedias y color común solo para años repetidos',async()=>{
+ const {JSDOM}=await import('jsdom');
+ const dom=new JSDOM(html,{url:'https://lab.example/',runScripts:'dangerously',beforeParse(w){w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false}}});
+ try{
+ const w=dom.window,d=w.document,get=id=>d.getElementById(id),submit=()=>get('form').dispatchEvent(new w.Event('submit',{cancelable:true}));
+ const fieldBy=label=>get([...get('fields').querySelectorAll('label')].find(l=>l.textContent===label).htmlFor);
+ get('spaceNew').click();get('fields').querySelector('input').value='Grupos';submit();
+ get('timelineNew').click();fieldBy('Título').value='Años';fieldBy('Desde (año)').value='1900';fieldBy('Hasta (año)').value='1910';fieldBy('Etiquetas intermedias').value='1';fieldBy('Resaltar años repetidos').value='both';fieldBy('Mostrar cantidad de nodos por año').checked=true;submit();
+ for(const id of ['P900001','P900002','P900003','P900004']){get('graphQuery').value=id;get('graphQuery').dispatchEvent(new w.Event('input'));get('graphResults').querySelector('.spaceadd').click()}
+ get('multiToggle').click();get('selectAll').click();get('batchPlace').click();
+ for(const id of ['P900001','P900002'])get('batch-'+id).value='1904';get('batch-P900003').value='1905';get('batch-P900004').value='1904–1905';submit();
+ const g=get('graph'),border=id=>g.querySelector('[data-node-id="'+id+'"] rect').getAttribute('data-year-color');
+ assert.equal(g.querySelectorAll('.axis-label').length,11);assert.ok(g.querySelector('.axis-intermediate[data-year="1904"]'));
+ assert.ok(border('P900001'));assert.equal(border('P900001'),border('P900002'));assert.equal(border('P900003'),'');assert.equal(border('P900004'),'');
+ assert.equal(g.querySelectorAll('.year-band').length,1);assert.equal(g.querySelector('.year-count text').textContent,'2');
+ get('timelineEdit').click();fieldBy('Etiquetas intermedias').value='-1';fieldBy('Resaltar años repetidos').value='none';submit();
+ assert.equal(g.querySelectorAll('.axis-intermediate').length,0);assert.equal(g.querySelectorAll('.year-band').length,0);assert.equal(border('P900001'),'');
  }finally{dom.window.close()}
 });
