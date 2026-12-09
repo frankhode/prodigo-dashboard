@@ -74,6 +74,17 @@ test('Chromium móvil: cuatro tarjetas, arrastre táctil real, superposición y 
   await move(bg,{x:bg.x+(bg.x<195?18:-18),y:bg.y+10});
   assert.notEqual(await view(),beforePan,'El fondo debe desplazar la cámara');
   assert.deepEqual(positions(await snap()),positions(linked),'Mover fondo no debe cambiar posiciones');
+  await ev("document.getElementById('timelineNew').click();document.querySelector('#fields input').value='Cronología táctil';document.querySelector('#form button[type=submit]').click();document.getElementById('multiToggle').click();document.getElementById('fit').click()");
+  const pickTouch=async id=>{const p=await point(id);assert.equal(await hit(p),id);await touch('touchStart',p);await touch('touchEnd');await pause(80)};
+  await pickTouch('P900003');await pickTouch('P900004');
+  assert.equal(await ev("document.getElementById('selectionCount').textContent"),'2 seleccionados');
+  assert.equal(await ev("document.getElementById('nodeSheet').open"),false);
+  await ev("document.getElementById('batchPlace').click()");
+  assert.equal(await ev("document.getElementById('modal').open"),true);
+  await ev("document.getElementById('batch-P900003').value='1900';document.getElementById('batch-P900004').value='1910';document.querySelector('#form button[type=submit]').click()");
+  const bulk=await snap(),placements=bulk.spaces.find(w=>w.id===bulk.activeSpace).placements;
+  assert.equal(placements.P900003.date,'1900');assert.equal(placements.P900004.date,'1910');assert.equal(placements.P900001,undefined);
+  assert.equal(await ev("document.getElementById('selectionbar').hidden"),true);
   console.log('Chrome móvil real: 4 nodos, 1 desplazamiento individual, 1 vínculo confirmado, paneo independiente.');
  }finally{socket?.close();proc.kill();server.closeAllConnections?.();await new Promise(r=>server.close(r));await pause(300);await rm(folder,{recursive:true,force:true}).catch(()=>{})}
 });
