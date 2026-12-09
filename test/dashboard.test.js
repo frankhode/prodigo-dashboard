@@ -23,7 +23,7 @@ test('requested defaults put three cataloging apps in heritage and the viewer in
  const dom=open({'prodigo-hub-urls-v1':{tienda:'http://localhost/old-shop/'}});const w=dom.window;
  assert.equal(card(w,'Inventario general').querySelector('p').textContent,'Registrar/editar/gestionar objetos y sus campos básicos');
  assert.equal(card(w,'Máquinas de escribir').querySelector('p').textContent,'Catalogar las máquinas en detalle y sus documentos relacionados.');
- assert.deepEqual([...w.document.querySelectorAll('.app-group')].map(el=>el.querySelectorAll('.card').length),[5,4]);
+ assert.deepEqual([...w.document.querySelectorAll('.app-group')].map(el=>el.querySelectorAll('.card').length),[5,5]);
  assert.equal(card(w,'Colecciones fotográficas').closest('section').querySelector('h2').textContent,'Contenidos y tienda');
  assert.equal(card(w,'Tienda').querySelector('.pending-status').textContent,'Pendiente de implementación');
  assert.equal(card(w,'Tienda').querySelector('.open-app'),null);
@@ -69,26 +69,28 @@ test('new apps save with existing edits and integrate with search, counters and 
  const id=add(w,'Conservación');assert.equal(w.document.getElementById('title-inventario').value,'Patrimonio general');
  set(w,'description-'+id,'Seguimiento de intervenciones');set(w,'group-'+id,'contenidos');set(w,'status-'+id,'active');w.document.getElementById('status-'+id).dispatchEvent(new w.Event('change'));set(w,'url-'+id,'https://example.com/conservacion/');submit(w);
  assert.equal(card(w,'Conservación').querySelector('a').href,'https://example.com/conservacion/');assert.equal(card(w,'Conservación').closest('section').querySelector('h2').textContent,'Contenidos y tienda');
- assert.equal(w.document.querySelector('.nav-count').textContent,'10');card(w,'Conservación').querySelector('.favorite').click();
+ assert.equal(w.document.querySelector('.nav-count').textContent,'11');card(w,'Conservación').querySelector('.favorite').click();
  set(w,'search','intervenciones');w.document.getElementById('search').dispatchEvent(new w.Event('input'));assert.equal(w.document.querySelectorAll('.card').length,1);
  const config=JSON.parse(w.localStorage.getItem(key));const favorites=JSON.parse(w.localStorage.getItem('prodigo-hub-favorites-v1'));dom.window.close();
  dom=open({[key]:config,'prodigo-hub-favorites-v1':favorites});w=dom.window;
- assert.ok(card(w,'Patrimonio general'));assert.equal(card(w,'Conservación').querySelector('.favorite').getAttribute('aria-pressed'),'true');assert.equal(w.document.querySelector('.nav-count').textContent,'10');dom.window.close();
+ assert.ok(card(w,'Patrimonio general'));assert.equal(card(w,'Conservación').querySelector('.favorite').getAttribute('aria-pressed'),'true');assert.equal(w.document.querySelector('.nav-count').textContent,'11');dom.window.close();
 });
 test('future apps can be pending without a URL and removed only when changes are saved',()=>{
  const dom=open();const w=dom.window;edit(w);const id=add(w,'Objetos digitales');submit(w);
  assert.ok(card(w,'Objetos digitales').querySelector('.pending-status'));assert.equal(card(w,'Objetos digitales').querySelector('a'),null);
  card(w,'Objetos digitales').querySelector('.favorite').click();edit(w);w.document.querySelector(`[data-app="${id}"] .remove-app`).click();w.document.getElementById('close-config').click();assert.ok(card(w,'Objetos digitales'));
- edit(w);w.document.querySelector(`[data-app="${id}"] .remove-app`).click();submit(w);assert.equal(card(w,'Objetos digitales'),undefined);assert.equal(w.document.querySelector('.nav-count').textContent,'9');assert.deepEqual(JSON.parse(w.localStorage.getItem('prodigo-hub-favorites-v1')),[]);dom.window.close();
+ edit(w);w.document.querySelector(`[data-app="${id}"] .remove-app`).click();submit(w);assert.equal(card(w,'Objetos digitales'),undefined);assert.equal(w.document.querySelector('.nav-count').textContent,'10');assert.deepEqual(JSON.parse(w.localStorage.getItem('prodigo-hub-favorites-v1')),[]);dom.window.close();
 });
 test('canceling an addition discards it and restoring initial cards preserves custom apps',()=>{
- const dom=open();const w=dom.window;edit(w);add(w,'Sin guardar');w.document.getElementById('close-config').click();assert.equal(w.document.querySelectorAll('.card').length,9);
- edit(w);assert.equal(w.document.querySelectorAll('.config-app').length,9);add(w,'Agenda');submit(w);edit(w);w.document.getElementById('restore').click();submit(w);assert.ok(card(w,'Agenda'));assert.equal(w.document.querySelectorAll('.card').length,10);dom.window.close();
+ const dom=open();const w=dom.window;edit(w);add(w,'Sin guardar');w.document.getElementById('close-config').click();assert.equal(w.document.querySelectorAll('.card').length,10);
+ edit(w);assert.equal(w.document.querySelectorAll('.config-app').length,10);add(w,'Agenda');submit(w);edit(w);w.document.getElementById('restore').click();submit(w);assert.ok(card(w,'Agenda'));assert.equal(w.document.querySelectorAll('.card').length,11);dom.window.close();
 });
 test('stored custom apps reject duplicate or unsafe IDs and cannot inject markup or executable links',()=>{
  const custom={id:'custom-test',title:'<img src=x onerror=alert(1)>',status:'active',url:'javascript:alert(1)',group:'invalid',icon:'<svg onload=alert(1)>'};
  const dom=open({[key]:{customApps:[custom,custom,{...custom,id:'inventario'},{...custom,id:'custom-<script>'}]}});const w=dom.window;
- assert.equal(w.document.querySelectorAll('.card').length,10);const c=card(w,custom.title);assert.equal(c.querySelector('img'),null);assert.equal(c.querySelector('a'),null);assert.equal(c.querySelector('.open-app').textContent,'Configurar acceso');dom.window.close();
+ assert.equal(w.document.querySelectorAll('.card').length,11);const c=card(w,custom.title);assert.equal(c.querySelector('img'),null);assert.equal(c.querySelector('a'),null);assert.equal(c.querySelector('.open-app').textContent,'Configurar acceso');dom.window.close();
 });
 
 test('research beta has two links to the same isolated app',()=>{const dom=open(),w=dom.window;assert.equal(card(w,'Biblioteca de investigaciones').querySelector('a').href,'https://frankhode.github.io/prodigo-dashboard/lab/relations/?view=wiki');assert.equal(card(w,'Pizarras de investigación').querySelector('a').href,'https://frankhode.github.io/prodigo-dashboard/lab/relations/?view=board');dom.window.close()});
+
+test('Exposiciones opens the exhibition module',()=>{const dom=open(),w=dom.window;assert.equal(card(w,'Exposiciones').querySelector('a').href,'https://frankhode.github.io/prodigo-dashboard/exposiciones/');assert.equal(card(w,'Exposiciones').closest('section').querySelector('h2').textContent,'Contenidos y tienda');dom.window.close()});
