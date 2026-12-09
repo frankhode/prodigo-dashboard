@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {mkdtemp,readFile,rm} from 'node:fs/promises';
+import {existsSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createServer} from 'node:http';
+
+const chrome=[process.env.CHROME_PATH,'/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(p=>p&&existsSync(p));
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+async function until(fn){for(let i=0;i<100;i++){try{const v=await fn();if(v)return v}catch{}await pause(100)}throw Error('Chrome did not become ready')}
+test('Chromium móvil: cuatro tarjetas, arrastre táctil real, superposición y fondo independiente',{skip:!chrome,timeout:45000},async()=>{
+ const folder=await mkdtemp(join(tmpdir(),'prodigo-chrome-'));
+ const html=await readFile(new URL('../lab/relations/index.html',import.meta.url)), live=await readFile(new URL('../lab/relations/live.js',import.meta.url));
+ const server=createServer((req,res)=>{const isJS=req.url==='/live.js';res.setHeader('Content-Type',isJS?'application/javascript':'text/html; charset=utf-8');res.end(isJS?live:html)});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const proc=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--no-first-run','--remote-debugging-port=0','--user-data-dir='+folder,'about:blank'],{stdio:'ignore'});
+ let socket;
+ try{
+  const port=await until(async()=>Number((await readFile(join(folder,'DevToolsActivePort'),'utf8')).split('\n')[0]));
+  const target=await until(async()=>(await (await fetch('http://127.0.0.1:'+port+'/json/list')).json()).find(x=>x.type==='page'));
+  socket=new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',reject,{once:true})});
+  let next=0;const pending=new Map();
+  socket.addEventListener('message',ev=>{const m=JSON.parse(ev.data);if(m.id&&pending.has(m.id)){const {resolve,reject}=pending.get(m.id);pending.delete(m.id);m.error?reject(Error(m.error.message)):resolve(m.result)}});
+  const send=(method,params={})=>new Promise((resolve,reject)=>{const id=++next;pending.set(id,{resolve,reject});socket.send(JSON.stringify({id,method,params}))});
+  const ev=async expression=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value};
+  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:2,mobile:true});
+  await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/'});
+  await until(()=>ev("document.readyState==='complete' && !!document.querySelector('[data-node-id]')"));
+  await ev("for(const id of ['P900001','P900002','P900003','P900004']){const q=document.getElementById('graphQuery');q.value=id;q.dispatchEvent(new Event('input'));document.querySelector('#graphResults .spaceadd').click()}document.getElementById('graphClose').click();document.getElementById('graph').scrollIntoView({block:'center',behavior:'instant'});");
+  const snap=()=>ev("JSON.parse(localStorage.getItem('prodigo-knowledge-graph-experimental-v1'))");
+  const positions=s=>s.spaces.find(w=>w.id===s.activeSpace).positions;
+  const initial=await snap();assert.equal(Object.keys(positions(initial)).length,4);
+  const point=id=>ev("(()=>{const r=document.querySelector('[data-node-id=\""+id+"\"] > rect').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()");
+  const hit=async p=>ev("document.elementFromPoint("+p.x+","+p.y+")?.closest('[data-node-id]')?.getAttribute('data-node-id')||null");
+  const touch=async(type,p)=>send('Input.dispatchTouchEvent',{type,touchPoints:p?[{x:p.x,y:p.y,id:1}]:[]});
+  const move=async(a,b)=>{await touch('touchStart',a);for(let i=1;i<=5;i++)await touch('touchMove',{x:a.x+(b.x-a.x)*i/5,y:a.y+(b.y-a.y)*i/5});await touch('touchEnd');await pause(100)};
+  const view=()=>ev("document.getElementById('graph').getAttribute('viewBox')");
+  const first=await point('P900001');assert.equal(await hit(first),'P900001','El centro de la tarjeta debe recibir el toque');
+  const v0=await view();
+  await move(first,{x:first.x+10,y:first.y+12});
+  const after=await snap();assert.notDeepEqual(positions(after).P900001,positions(initial).P900001,'Debe moverse una tarjeta');
+  for(const id of ['P900002','P900003','P900004'])assert.deepEqual(positions(after)[id],positions(initial)[id],'Las otras tres no deben moverse');
+  assert.equal(await view(),v0,'Arrastrar una tarjeta no debe desplazar la cámara');
+  assert.equal(after.edges.length,initial.edges.length);
+  const a=await point('P900001'),b=await point('P900002');
+  await touch('touchStart',a);for(let i=1;i<=5;i++)await touch('touchMove',{x:a.x+(b.x-a.x)*i/5,y:a.y+(b.y-a.y)*i/5});
+  assert.equal(await ev("document.querySelector('.drop-target')?.getAttribute('data-node-id')"),'P900002');
+  await touch('touchEnd');await pause(100);
+  assert.equal(await ev("document.getElementById('modal').open"),true);
+  assert.equal(await ev("document.getElementById('modalTitle').textContent"),'Acción entre nodos');
+  assert.equal((await snap()).edges.length,initial.edges.length,'Sin confirmación no debe existir vínculo');
+  await ev("document.querySelector('#form button[type=submit]').click()");
+  const linked=await snap();assert.equal(linked.edges.length,initial.edges.length+1);assert.ok(linked.edges.some(e=>e.from==='P900001'&&e.to==='P900002'));
+  const bg=await ev("(()=>{const r=document.getElementById('graph').getBoundingClientRect();for(const y of [r.top+5,r.bottom-5,r.top+r.height/2])for(const x of [r.left+5,r.right-5])if(document.elementFromPoint(x,y)?.id==='graph')return {x,y};return null})()");
+  assert.ok(bg,'Debe existir una zona libre de fondo');const beforePan=await view();
+  await move(bg,{x:bg.x+(bg.x<195?18:-18),y:bg.y+10});
+  assert.notEqual(await view(),beforePan,'El fondo debe desplazar la cámara');
+  assert.deepEqual(positions(await snap()),positions(linked),'Mover fondo no debe cambiar posiciones');
+  console.log('Chrome móvil real: 4 nodos, 1 desplazamiento individual, 1 vínculo confirmado, paneo independiente.');
+ }finally{socket?.close();proc.kill();server.closeAllConnections?.();await new Promise(r=>server.close(r));await pause(300);await rm(folder,{recursive:true,force:true}).catch(()=>{})}
+});
