@@ -55,7 +55,8 @@ test('laboratorio: mesas independientes, incorporación sin relación y conexió
  try{
  const d=dom.window.document,get=id=>d.getElementById(id), stored=()=>JSON.parse(dom.window.localStorage.getItem('prodigo-knowledge-graph-experimental-v1'));
  get('spaceNew').click();get('fields').querySelector('input').value='Mesa Bixio';get('form').dispatchEvent(new dom.window.Event('submit',{cancelable:true}));
- let a=stored(),id=a.activeSpace;assert.ok(id);assert.equal(a.spaces[0].name,'Mesa Bixio');
+ let a=stored(),id=a.activeSpace;assert.ok(id);assert.equal(a.spaces[0].name,'Mesa Bixio');assert.equal(a.spaces[0].members.length,0);
+ get('graphQuery').value='TX000001';get('graphQuery').dispatchEvent(new dom.window.Event('input'));get('graphResults').querySelector('.spaceadd').click();
  const count=a.edges.length;
  get('graphQuery').value='P900003';get('graphQuery').dispatchEvent(new dom.window.Event('input'));
  get('graphResults').querySelector('.spaceadd').click();a=stored();assert.equal(a.edges.length,count);assert.ok(a.spaces[0].members.includes('P900003'));
@@ -79,7 +80,7 @@ test('laboratorio: fechas históricas y cronologías independientes de la ficha'
  const submit=()=>get('form').dispatchEvent(new dom.window.Event('submit',{cancelable:true}));
  get('spaceNew').click();get('fields').querySelector('input').value='Cronología de prueba';submit();
  get('timelineNew').click();get('fields').querySelector('input').value='1880–1920';submit();
- let a=stored();assert.equal(a.spaces[0].axes.length,1);assert.equal(a.spaces[0].members.length,1);
+ let a=stored();assert.equal(a.spaces[0].axes.length,1);assert.equal(a.spaces[0].members.length,0);
  get('graphQuery').value='P900001';get('graphQuery').dispatchEvent(new dom.window.Event('input'));
  [...get('graphResults').querySelectorAll('button')].find(b=>b.textContent==='A línea').click();
  const f=get('fields').querySelector('input');assert.equal(f.value,'ca. 1890');f.value='1891–1893';submit();
@@ -128,5 +129,26 @@ test('laboratorio: wiki y pizarra comparten textos, conexión no persiste objeto
  get('boardMode').click();assert.match(get('list').textContent,/Mi investigación/);
  assert.equal(dom.window.localStorage.getItem('prodigo-knowledge-graph-experimental-v1'),null);
  get('liveClose').click();assert.match(get('connectionLabel').textContent,/ficticios/);assert.doesNotMatch(get('list').textContent,/Objeto real/);
+ }finally{dom.window.close()}
+});
+
+test('laboratorio: añadir sin enlaces desde explorador y arrastrar con eventos táctiles',async()=>{
+ const {JSDOM}=await import('jsdom');
+ const dom=new JSDOM(html,{url:'https://lab.example/',runScripts:'dangerously',beforeParse(w){w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false}}});
+ try{
+ const w=dom.window,d=w.document,get=id=>d.getElementById(id),stored=()=>JSON.parse(w.localStorage.getItem('prodigo-knowledge-graph-experimental-v1'));
+ function add(id){get('graphQuery').value=id;get('graphQuery').dispatchEvent(new w.Event('input'));get('graphResults').querySelector('.spaceadd').click()}
+ add('TX000001');add('P900003');let a=stored(),mesa=a.spaces[0],count=a.edges.length;assert.equal(mesa.members.length,2);assert.equal(count,7);
+ const graph=get('graph'),v=graph.getAttribute('viewBox').split(' ').map(Number);graph.getBoundingClientRect=()=>({width:v[2],height:v[3]});
+ const p=mesa.positions.TX000001,q=mesa.positions.P900003;
+ function pointer(target,type,x,y){const ev=new w.MouseEvent(type,{bubbles:true,cancelable:true,button:0,clientX:x,clientY:y});Object.defineProperty(ev,'pointerId',{value:7});Object.defineProperty(ev,'pointerType',{value:'touch'});target.dispatchEvent(ev)}
+ pointer(graph.querySelector('[data-node-id="TX000001"]'),'pointerdown',100,100);
+ pointer(graph,'pointermove',100+q[0]-p[0],100+q[1]-p[1]);
+ assert.ok(graph.querySelector('[data-node-id="P900003"].drop-target'));
+ pointer(graph,'pointerup',100+q[0]-p[0],100+q[1]-p[1]);
+ assert.equal(get('modalTitle').textContent,'Acción entre nodos');assert.equal(stored().edges.length,count);
+ get('form').dispatchEvent(new w.Event('submit',{cancelable:true}));
+ a=stored();assert.equal(a.edges.length,count+1);assert.ok(a.edges.some(e=>e.from==='TX000001'&&e.to==='P900003'));
+ assert.notDeepEqual(a.spaces[0].positions.TX000001,p);
  }finally{dom.window.close()}
 });
