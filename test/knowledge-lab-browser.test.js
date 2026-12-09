@@ -85,6 +85,14 @@ test('Chromium móvil: cuatro tarjetas, arrastre táctil real, superposición y 
   const bulk=await snap(),placements=bulk.spaces.find(w=>w.id===bulk.activeSpace).placements;
   assert.equal(placements.P900003.date,'1900');assert.equal(placements.P900004.date,'1910');assert.equal(placements.P900001,undefined);
   assert.equal(await ev("document.getElementById('selectionbar').hidden"),true);
+  await ev("(()=>{const c=document.createElement('canvas');c.width=c.height=12;const ctx=c.getContext('2d');ctx.fillStyle='#ff0000';ctx.fillRect(0,0,12,12);data.nodes.find(n=>n.id==='P900003').thumbnail=c.toDataURL('image/png');renderGraph();window.exportResult=null;HTMLAnchorElement.prototype.click=function(){if(!this.download.endsWith('.png'))return;const url=this.href;fetch(url).then(r=>r.blob()).then(createImageBitmap).then(im=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const ctx=c.getContext('2d');ctx.drawImage(im,0,0);const pixels=ctx.getImageData(0,0,c.width,c.height).data;let red=0;for(let i=0;i<pixels.length;i+=4)if(pixels[i]>220&&pixels[i+1]<30&&pixels[i+2]<30&&pixels[i+3]>240)red++;window.exportResult={width:im.width,height:im.height,red,corner:[...pixels.slice(0,4)]}}).catch(e=>window.exportResult={error:e.message})};document.getElementById('exportImage').click()})()");
+  assert.equal(await ev("document.getElementById('modalTitle').textContent"),'Exportar pizarra como imagen');
+  await ev("(()=>{const f=document.querySelector('#fields select');f.value=[...f.options].find(o=>o.value.startsWith('axis:')).value;document.querySelectorAll('#fields select')[1].value='2400';document.querySelector('#form button[type=submit]').click()})()");
+  const result=await until(()=>ev("window.exportResult"));
+  assert.equal(result.error,undefined);assert.equal(Math.max(result.width,result.height),2400);
+  assert.ok(result.red>50,'El PNG debe contener los píxeles de la fotografía incrustada');assert.deepEqual(result.corner,[255,255,255,255]);
+  assert.match(await ev("document.getElementById('status').textContent"),/PNG exportado/);
+  console.log('PNG real: cronología, fondo blanco, 2400 px y miniatura incrustada.');
   console.log('Chrome móvil real: 4 nodos, 1 desplazamiento individual, 1 vínculo confirmado, paneo independiente.');
  }finally{socket?.close();proc.kill();server.closeAllConnections?.();await new Promise(r=>server.close(r));await pause(300);await rm(folder,{recursive:true,force:true}).catch(()=>{})}
 });
