@@ -1,8 +1,14 @@
 # Pródigo · Investigaciones — primera prueba con inventario real
 
-Rama experimental. No publicar ni fusionar con main para esta prueba. No requiere migraciones, cambios de RLS ni configuración adicional de Supabase.
+Beta de investigación accesible desde el dashboard. Se publica únicamente la interfaz; no se publican datos de investigaciones. No requiere migraciones, cambios de RLS ni configuración adicional de Supabase.
 
-## Abrir en Mac o PC
+## Acceso web
+
+https://frankhode.github.io/prodigo-dashboard/lab/relations/
+
+Abrir en Chrome o Safari. Conectar el inventario e intercambiar Wiki y Pizarras desde la misma pestaña para conservar los cambios en memoria. Exportar antes de cerrar o recargar.
+
+## Alternativa local (desarrollo)
 1. Descargar el ZIP de esta rama y descomprimirlo.
 2. Abrir una terminal dentro de la carpeta descomprimida.
 3. Ejecutar `python3 -m http.server 3000 --bind 127.0.0.1` (en Windows, usar `py -m http.server 3000 --bind 127.0.0.1` si corresponde).
