@@ -69,3 +69,24 @@ test('laboratorio: mesas independientes, incorporación sin relación y conexió
  get('spaceRemove').click();a=stored();assert.equal(a.spaces[0].members.length,1);assert.equal(a.edges.length,count+1);assert.ok(a.nodes.some(n=>n.id==='P900003'));
  }finally{dom.window.close()}
 });
+
+
+test('laboratorio: fechas históricas y cronologías independientes de la ficha',async()=>{
+ const {JSDOM}=await import('jsdom');
+ const dom=new JSDOM(html,{url:'https://lab.example/',runScripts:'dangerously',beforeParse(w){w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false}}});
+ try{
+ const d=dom.window.document,get=id=>d.getElementById(id), stored=()=>JSON.parse(dom.window.localStorage.getItem('prodigo-knowledge-graph-experimental-v1'));
+ const submit=()=>get('form').dispatchEvent(new dom.window.Event('submit',{cancelable:true}));
+ get('spaceNew').click();get('fields').querySelector('input').value='Cronología de prueba';submit();
+ get('timelineNew').click();get('fields').querySelector('input').value='1880–1920';submit();
+ let a=stored();assert.equal(a.spaces[0].axes.length,1);assert.equal(a.spaces[0].members.length,1);
+ get('graphQuery').value='P900001';get('graphQuery').dispatchEvent(new dom.window.Event('input'));
+ [...get('graphResults').querySelectorAll('button')].find(b=>b.textContent==='A línea').click();
+ const f=get('fields').querySelector('input');assert.equal(f.value,'ca. 1890');f.value='1891–1893';submit();
+ a=stored();assert.equal(a.spaces[0].placements.P900001.date,'1891–1893');
+ assert.equal(a.nodes.find(n=>n.id==='P900001').historicalDate,'ca. 1890');
+ assert.ok(get('graph').querySelector('.timeline-axis'));
+ get('thumbToggle').click();assert.equal(get('thumbToggle').getAttribute('aria-pressed'),'false');
+ get('spaceRemove').click();a=stored();assert.equal(a.spaces[0].placements.P900001,undefined);assert.ok(a.nodes.some(n=>n.id==='P900001'));
+ }finally{dom.window.close()}
+});
