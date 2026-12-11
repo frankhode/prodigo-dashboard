@@ -1,3 +1,4 @@
+import './photo-source.js?v=supa1';
 import {api} from './editorial-api.js';
 import {safeURL} from './editorial-content.js';
 import {compressImage} from './image-processing.js';
@@ -18,8 +19,8 @@ export function machineEntries(rows){
 export function photoEntries(collection){
   return Object.values(collection.images||{}).flatMap(image=>{
     if(image.withdrawn||image.omitted||['withdrawn','omitted','removed'].includes(image.status)||!image.media?.src)return [];
-    const url=new URL(image.media.src,PHOTO_CATALOG),thumb=new URL(image.media.thumb||image.media.src,PHOTO_CATALOG);
-    if(url.origin!==new URL(PHOTO_CATALOG).origin||!url.pathname.startsWith('/prodigo-catalogador/media/'))return [];
+    const src=PhotoCatalogSource.mediaURL(image.media.src),small=PhotoCatalogSource.mediaURL(image.media.thumb||image.media.src);if(!src)return [];
+    const url=new URL(src),thumb=new URL(small||src);
     const record=image.record||{};
     return[{id:'photo:'+collection.id+':'+image.id,source:'photographs',url:url.href,thumb:thumb.origin===url.origin?thumb.href:url.href,title:[collection.name,record.number||image.relative].filter(Boolean).join(' · '),detail:[record.side,record.author,record.date].filter(Boolean).join(' · '),alt:[record.kind,record.author,record.date,record.side].filter(Boolean).join(' '),caption:'',search:searchable([collection.name,image.relative,record])}];
   });
@@ -40,7 +41,7 @@ export async function fetchImageBlob(url){
 }
 export function createMediaLibrary(service=api,fetchImpl=fetch){
   const cache=new Map(),previews=new Map(),pendingPreviews=new Map();
-  async function json(url){const r=await fetchImpl(url,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(25000)});if(!r.ok)throw Error('No se pudo cargar el catalogador fotográfico.');return r.json();}
+  const photos=PhotoCatalogSource.create(fetchImpl);
   return {
     clear(){cache.clear();previews.clear();pendingPreviews.clear();},
     async load(source,{refresh=false}={}){
@@ -50,8 +51,8 @@ export function createMediaLibrary(service=api,fetchImpl=fetch){
       else if(source==='machines')entries=machineEntries(await service.machineMedia());
       else if(source==='editorial')entries=editorialEntries(await service.list());
       else if(source==='photographs'){
-        const index=await json(PHOTO_CATALOG+'data/index.json');entries=[];
-        for(const collection of index.collections||[]){const url=new URL(collection.path,PHOTO_CATALOG);if(url.origin!==new URL(PHOTO_CATALOG).origin||!url.pathname.startsWith('/prodigo-catalogador/data/collections/'))continue;entries.push(...photoEntries(await json(url.href)));}
+        if(service.signedIn&&service.photoMedia)entries=(await service.photoMedia()).flatMap(photoEntries);
+        else{const index=await photos.list();entries=[];for(const collection of index.collections||[])entries.push(...photoEntries(await photos.open(collection.id)));}
       }else throw Error('Fuente de imágenes desconocida.');
       cache.set(source,entries);return entries;
     },

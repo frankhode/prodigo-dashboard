@@ -73,6 +73,7 @@ export const api = {
     return allRows('inventory_items','id,number,code,category,brand,model,manufacture_date,notes,guided_details,photo_path,extra_photos','number.asc');
   },
   async machineMedia(){try{return await allRows('machine_catalog_records','inventory_code,payload','inventory_code.asc',20);}catch(error){if(['PGRST205','42P01'].includes(error.code))throw Error('El catálogo compartido de máquinas todavía no está disponible.');throw error;}},
+  async photoMedia(){return (await allRows('photo_catalog_collections','id,document','id.asc',20)).map(row=>row.document);},
   async inventoryPhotoURL(path){
     const result=await authorized('/storage/v1/object/sign/inventory-photos/'+storagePath(path),{method:'POST',body:{expiresIn:3600}});
     const signed=result.signedURL||result.signedUrl;
