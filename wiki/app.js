@@ -9,7 +9,7 @@ function message(s){$('message').textContent=s;$('message').hidden=!s}
 function mark(){dirty=true;$('revision').textContent='Cambios sin guardar'}
 function clearPreviews(){epoch++;for(const u of previews.values())URL.revokeObjectURL(u);previews.clear();pending.clear()}
 function attach(im,key,loader){const e=epoch;if(previews.has(key)){im.src=previews.get(key);return}let p=pending.get(key);if(!p){p=Promise.resolve().then(loader).then(blob=>{if(e!==epoch)throw Error('Sesión cerrada');const url=URL.createObjectURL(blob);previews.set(key,url);return url}).finally(()=>{if(e===epoch)pending.delete(key)});pending.set(key,p)}p.then(u=>{if(im.isConnected&&e===epoch)im.src=u}).catch(()=>{im.alt='Imagen no disponible'})}
-function photo(im,n){const path=paths.get(n.id);if(path)attach(im,'P:'+path,()=>api.photo(path))}
+function photo(im,n){const path=paths.get(n.id);if(path)attach(im,'P:'+path,()=>api.thumbnail(path))}
 function display(n){return n? n.title:'Entidad no disponible'}
 function objectNode(code){return objects.find(n=>n.id===code)}
 function textNode(id){return texts.find(n=>n.id===id)}
