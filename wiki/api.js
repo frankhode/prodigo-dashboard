@@ -44,6 +44,17 @@ function create(fetcher=fetch){
   async links(){return rows('research_links','*','id.asc')},
   async save(id,revision,document,links){return read('/rest/v1/rpc/save_research_text',{method:'POST',body:{p_id:id,p_revision:revision,p_document:document,p_links:links}})},
   async upload(file){if(!member)throw Error('Ingresá primero.');const extensions={'image/webp':'webp','image/jpeg':'jpg','image/png':'png'},ext=extensions[file.type];if(!ext||file.size>8388608)throw Error('Usá JPG, PNG o WEBP de hasta 8 MB.');const path=member.user_id+'/'+crypto.randomUUID()+'.'+ext;await read('/storage/v1/object/research-media/'+path,{method:'POST',body:file,contentType:file.type});return path},
+  async uploadPdf(file,id){
+   if(!member)throw Error('Ingresá primero.');
+   if(!file||file.size<5||file.size>10485760||!/^[0-9a-f-]{36}$/.test(id)||(!/\.pdf$/i.test(file.name)&&file.type!=='application/pdf'))throw Error('Seleccioná un PDF de hasta 10 MB.');
+   const bytes=new Uint8Array(await file.arrayBuffer());
+   if(String.fromCharCode(...bytes.slice(0,5))!=='%PDF-')throw Error('El archivo no es un PDF válido.');
+   const path=member.user_id+'/'+id+'.pdf',target='/storage/v1/object/research-pdfs/'+storagePath(path);
+   try{await read(target,{method:'POST',body:file,contentType:'application/pdf'})}
+   catch(e){if(![400,409].includes(e.status))throw e;const old=new Uint8Array(await (await this.researchPdf(path)).arrayBuffer());if(old.length!==bytes.length||old.some((b,i)=>b!==bytes[i]))throw Error('Ya existe un PDF diferente para este TX.');}
+   return {path,name:file.name.slice(0,255)};
+  },
+  async researchPdf(path){if(!/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.pdf$/.test(path))throw Error('Ruta PDF inválida.');return read('/storage/v1/object/authenticated/research-pdfs/'+storagePath(path),{blob:true})},
   async researchPhoto(path){if(!/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(webp|jpg|png)$/.test(path))throw Error('Ruta inválida.');return read('/storage/v1/object/authenticated/research-media/'+path,{blob:true})},
   close(){thumbClient?.clear();generation++;session=null;member=null;accountId=null}
  };
