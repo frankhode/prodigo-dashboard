@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 const base='https://wgtircsltokentekqgdq.supabase.co',key='sb_publishable_IiOilYnrWkqTHhvZSLeU_w_F2WS54gi';
-const fields='id,number,code,category,brand,model,manufacture_date,type,notes,guided_details,photo_path';
+const fields=root.ProdigoObjectSearch.fields;
 function create(fetcher=fetch){
  let accountId=null;const shared=root.ProdigoSession;let session=null,refreshing=null,generation=0;
  async function request(path,{method='GET',body,token,blob=false}={}){
@@ -30,12 +30,6 @@ function create(fetcher=fetch){
   close(){generation++;session=null;accountId=null}
  };
 }
-function makeNodes(rows){
- return rows.filter(r=>/^P\d{6}$/.test(r.code)).map(r=>{
- const f=r.guided_details?.fields||{},name=['Título','Título o descripción','Nombre del objeto','Tema o retratado','Lugar o tema','Título o tema','Producto o servicio','Tema'].map(k=>f[k]).find(v=>typeof v==='string'&&v.trim());
- const title=[r.brand,r.model,f['Versión'],name].filter(v=>typeof v==='string'&&v.trim()).join(' · ')||r.category||r.code;
- return {id:r.code,kind:'object',title,type:String(r.category||'Objeto'),historicalDate:String(r.manufacture_date||f.Fecha||f['Año']||''),catalogSearch:JSON.stringify([r.code,r.category,r.brand,r.model,r.type,r.manufacture_date,r.notes,f]),catalogDetails:[r.type,r.notes].filter(Boolean).join(' · ')};
- });
-}
+const makeNodes=root.ProdigoObjectSearch.makeNodes;
 root.ProdigoLabLive={create,makeNodes};
 })(globalThis);
