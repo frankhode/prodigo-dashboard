@@ -33,10 +33,13 @@ function create(fetcher=fetch){
   async photo(path){if(typeof path!=='string'||!path||path.split('/').some(p=>!p||p==='.'||p==='..'))throw Error('Ruta de imagen inválida.');return read('/storage/v1/object/authenticated/inventory-photos/'+path.split('/').map(encodeURIComponent).join('/'),{blob:true})},
   async texts(){return rows('research_texts','id,code,title,kind,author,body,sources,historical_date,images,revision','code.asc')},
   async links(){return rows('research_links','id,text_id,object_code,related_text_id,relation,note','id.asc')},
+  async itemRelations(){return rows('inventory_item_relations','source_id,target_id,relation','source_id.asc,target_id.asc,relation.asc')},
+  async machineDocuments(){return rows('machine_catalog_records','inventory_code,documents:payload->documents','inventory_code.asc')},
   async researchPhoto(path){if(!/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(webp|jpg|png)$/.test(path))throw Error('Ruta inválida.');return read('/storage/v1/object/authenticated/research-media/'+path,{blob:true})},
   close(){thumbClient?.clear();generation++;session=null;accountId=null}
  };
 }
-const makeNodes=root.ProdigoObjectSearch.makeNodes;
+const makeNodes=rows=>root.ProdigoObjectSearch.makeNodes(rows,{includeExternal:true});
 root.ProdigoLabLive={create,makeNodes};
 })(globalThis);
+

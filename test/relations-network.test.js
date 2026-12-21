@@ -1,0 +1,52 @@
+import {readFileSync} from 'node:fs';
+import {Script, createContext} from 'node:vm';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+const html=readFileSync(new URL('../lab/relations/index.html',import.meta.url),'utf8');
+const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const objects=readFileSync(new URL('../js/object-search.js',import.meta.url),'utf8');
+const live=readFileSync(new URL('../lab/relations/live.js',import.meta.url),'utf8');
+const plain=x=>JSON.parse(JSON.stringify(x));
+test('Red completa: catálogo une tres fuentes, serie E, deduplicación y descarte de referencias ausentes',()=>{
+ const context=createContext({});
+ new Script(objects).runInContext(context);
+ const state=script.slice(script.indexOf('function catalogState('),script.indexOf('function combineLive('));
+ new Script(`globalThis.ProdigoLabLive={makeNodes:rows=>ProdigoObjectSearch.makeNodes(rows,{includeExternal:true})};${state}globalThis.catalogState=catalogState;`).runInContext(context);
+ const rows=[{id:'a',code:'P000001',category:'Máquina de escribir'},{id:'b',code:'E000002',category:'Publicidad'},{id:'c',code:'P000003',category:'Manual'},{id:'d',code:'P000004',category:'Fotografía'}];
+ const tx=[{id:'tx',code:'TX000001',title:'Investigación'}];
+ const out=plain(context.catalogState(rows,tx,[{text_id:'tx',object_code:'P000003',relation:'Documenta'}],[{source_id:'c',target_id:'a',relation:'Es parte de'},{source_id:'c',target_id:'a',relation:'Relacionado con'},{source_id:'missing',target_id:'b',relation:'Documenta'}],[{inventory_code:'P000001',documents:[{targetId:'E000002',relation:'No pertenece al ejemplar'},{targetId:'E000002',relation:'No pertenece al ejemplar'},{targetId:'P999999'}]}]));
+ assert.equal(out.nodes.length,5);
+ assert.equal(out.edges.length,4);
+ assert.ok(out.edges.every(e=>e.official));
+ assert.deepEqual(new Set(out.edges.map(e=>e.origin)),new Set(['Investigaciones','Inventario','Catalogador de máquinas']));
+ assert.ok(out.edges.some(e=>e.to==='E000002'));
+ assert.ok(out.nodes.some(n=>n.id==='P000004'));assert.ok(!out.edges.some(e=>e.to==='P000004'));
+ assert.equal(context.ProdigoObjectSearch.makeNodes(rows).length,3);
+});
+test('Red completa: grupos separados, excluye aislados y enlaces locales, limita el render sin falsear el total',()=>{
+ const graph=script.slice(script.indexOf('function networkEdges()'),script.indexOf('function renderGraph()'));
+ const fixture={edges:[{from:'A',to:'B',official:true},{from:'B',to:'C',official:true},{from:'D',to:'E',official:true},{from:'C',to:'D',official:false}]};
+ const c=createContext({fixture});
+ new Script('let data=fixture,liveMode=true,nodeSize="medium";const nodeSizes={medium:160};const maxNodeHeight=()=>70;'+graph+'globalThis.layout=networkLayout;globalThis.setData=x=>data=x;').runInContext(c);
+ const layout=c.layout();
+ assert.equal(layout.total,5);assert.equal(layout.groups,2);assert.equal(layout.edgeCount,3);assert.equal(layout.pos.size,5);
+ const p=[...layout.pos.values()];
+ for(let i=0;i<p.length;i++)for(let j=i+1;j<p.length;j++)assert.ok(Math.abs(p[i][0]-p[j][0])>=160||Math.abs(p[i][1]-p[j][1])>=140,'Los nodos no se superponen');
+ c.setData({edges:Array.from({length:250},(_,i)=>({from:'root',to:'n'+i,official:true}))});
+ const big=c.layout();assert.equal(big.total,251);assert.equal(big.edgeCount,250);assert.equal(big.visible.size,180);assert.equal(big.pos.size,180);
+});
+test('Red completa: nuevas fuentes usan GET autenticado y paginación sin cambiar base',async()=>{
+ const calls=[];
+ const fake=async(url,opts)=>{const u=new URL(url);calls.push({u,method:opts.method,auth:opts.headers.Authorization});if(u.pathname.startsWith('/rest/v1/')){const offset=Number(u.searchParams.get('offset'));return new Response(JSON.stringify(offset?[]:u.pathname.endsWith('inventory_item_relations')?[{source_id:'a',target_id:'b',relation:'Es parte de'}]:[{inventory_code:'P000001',documents:[]}]))}throw Error(url)};
+ const c=createContext({URLSearchParams,fetch:fake,ProdigoSession:{resume:async()=>({user_id:'user'}),session:async()=>({user:{id:'user'},access_token:'test-token'})}});
+ new Script(objects+'\n'+live).runInContext(c);
+ const client=c.ProdigoLabLive.create(fake);await client.resume();assert.equal((await client.itemRelations()).length,1);assert.equal((await client.machineDocuments()).length,1);
+ assert.ok(calls.every(x=>x.method==='GET'&&x.auth==='Bearer test-token'));
+ assert.equal(calls[1].u.searchParams.get('select'),'inventory_code,documents:payload->documents');
+});
+test('Red completa: opción integrada en la misma Pizarra y separada de las mesas guardadas',()=>{
+ assert.match(script,/all.value='__network__'/);
+ assert.match(script,/function currentSpace\(\)\{return networkMode\?null/);
+ assert.match(script,/if\(id==='__network__'\)\{networkMode=true/);
+ assert.match(script,/if\(networkMode\)return false/);
+});

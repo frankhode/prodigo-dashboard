@@ -106,7 +106,7 @@ test('laboratorio: cliente real solamente lee catálogo y fotos, y autentica',as
  else throw Error('Unexpected request '+url);
  return new Response(JSON.stringify(result),{status:200});
  };
- const context=createContext({URLSearchParams,fetch:mock});new Script(live).runInContext(context);
+ const context=createContext({URLSearchParams,fetch:mock});new Script(readFileSync(new URL('../js/object-search.js',import.meta.url),'utf8')).runInContext(context);new Script(live).runInContext(context);
  const client=context.ProdigoLabLive.create(mock);
  await client.login('test@example.invalid','dummy');const rows=await client.inventory();await client.photo(rows[0].photo_path);assert.equal((await client.texts())[0].code,'TX000001');assert.equal((await client.links())[0].object_code,'P001234');await client.researchPhoto('11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222.jpg');
  assert.equal(context.ProdigoLabLive.makeNodes(rows)[0].title,'Retrato');
@@ -121,7 +121,7 @@ test('pizarra: lectura de TX definitivos y vínculos oficiales, nuevas relacione
  const dom=new JSDOM(html,{url:'http://localhost:3000/',runScripts:'dangerously',beforeParse(w){
   w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false};
   w.confirm=()=>true;
-  w.ProdigoLabLive={create:()=>({login:async()=>({user_id:'u1',display_name:'Test'}),inventory:async()=>{queries++;return [{code:'P001234'},{code:'P001235'}]},texts:async()=>[{id:'uuid1',code:'TX000001',title:currentTitle,body:'Texto definitivo'}],links:async()=>[{text_id:'uuid1',object_code:'P001234',relation:'Documenta'}],close(){}}),makeNodes:()=>[{id:'P001234',kind:'object',title:'Objeto real',type:'Fotografía',catalogSearch:'Bixio'},{id:'P001235',kind:'object',title:'Otra máquina'}]};
+  w.ProdigoLabLive={create:()=>({login:async()=>({user_id:'u1',display_name:'Test'}),inventory:async()=>{queries++;return [{id:'object-a',code:'P001234'},{id:'object-b',code:'P001235'}]},texts:async()=>[{id:'uuid1',code:'TX000001',title:currentTitle,body:'Texto definitivo'}],links:async()=>[{text_id:'uuid1',object_code:'P001234',relation:'Documenta'}],itemRelations:async()=>[{source_id:'object-a',target_id:'object-b',relation:'Es parte de'}],machineDocuments:async()=>[{inventory_code:'P001234',documents:[{targetId:'P001235',relation:'No pertenece al ejemplar'}]}],close(){}}),makeNodes:()=>[{id:'P001234',kind:'object',title:'Objeto real',type:'Fotografía',catalogSearch:'Bixio'},{id:'P001235',kind:'object',title:'Otra máquina'}]};
  }});
  try{
  const d=dom.window.document,get=id=>d.getElementById(id),w=dom.window;
@@ -130,9 +130,21 @@ test('pizarra: lectura de TX definitivos y vínculos oficiales, nuevas relacione
  assert.match(get('list').textContent,/Investigación real/);assert.match(get('list').textContent,/Objeto real/);
  const pick=code=>[...get('list').querySelectorAll('button')].find(x=>x.textContent.includes(code)).click();
  pick('TX000001');assert.match(get('details').textContent,/Texto definitivo/);assert.match(get('details').textContent,/Objeto real/);
- [...get('details').querySelectorAll('button')].find(x=>x.textContent==='Ver vínculo de biblioteca').click();assert.doesNotMatch(get('details').textContent,/Desvincular|Editar relación/);
+ [...get('details').querySelectorAll('button')].find(x=>x.textContent==='Ver vínculo registrado').click();assert.doesNotMatch(get('details').textContent,/Desvincular|Editar relación/);
  get('graphQuery').value='P001235';get('graphQuery').dispatchEvent(new w.Event('input'));get('graphResults').querySelector('.spaceadd').click();
  const key='prodigo-pizarras-local-v2:u1';let saved=JSON.parse(w.localStorage.getItem(key));assert.ok(saved.spaces[0].members.includes('P001235'));assert.equal(saved.edges.length,0);assert.equal(saved.nodes,undefined);
+  const manualId=saved.activeSpace;
+  get('spaceSelect').value='__network__';get('spaceSelect').dispatchEvent(new w.Event('change'));
+  assert.match(get('graphCount').textContent,/3 nodos · 3 relaciones · 1 grupo/);
+  assert.equal(get('graph').querySelectorAll('[data-node-id]').length,3);
+  assert.equal(get('graph').querySelectorAll('[data-edge-from]').length,3);
+  assert.equal(get('spaceSelect').value,'__network__');
+  get('graphQuery').value='P001235';get('graphQuery').dispatchEvent(new w.Event('input'));
+  assert.equal(get('graphResults').querySelectorAll('.spaceadd,.addlink').length,0);
+  get('graphClose').click();
+  assert.deepEqual(JSON.parse(w.localStorage.getItem(key)),saved);
+  get('spaceSelect').value=manualId;get('spaceSelect').dispatchEvent(new w.Event('change'));
+  assert.ok(JSON.parse(w.localStorage.getItem(key)).spaces[0].members.includes('P001235'));
  currentTitle='Investigación actualizada';await get('liveRefresh').onclick();assert.ok(queries>=2);assert.match(get('list').textContent,/Investigación actualizada/);assert.ok(JSON.parse(w.localStorage.getItem(key)).spaces[0].members.includes('P001235'));
  get('liveClose').click();assert.match(get('connectionLabel').textContent,/ficticios/);assert.doesNotMatch(get('list').textContent,/Objeto real/);
  }finally{dom.window.close()}
@@ -258,3 +270,4 @@ test('cronología: etiquetas intermedias y color común solo para años repetido
  assert.equal(g.querySelectorAll('.axis-intermediate').length,0);assert.equal(g.querySelectorAll('.year-band').length,0);assert.equal(border('P900001'),'');
  }finally{dom.window.close()}
 });
+
