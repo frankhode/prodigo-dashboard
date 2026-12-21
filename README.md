@@ -107,3 +107,9 @@ El estudio editorial, sus portadas y el editor de portada del museo comparten el
 Las fotos privadas de Supabase se consultan con los permisos existentes del usuario. Las URLs firmadas se usan únicamente para mostrar miniaturas y vista previa. Al insertar desde la biblioteca se descarga la imagen elegida, se reduce y se crea una copia editorial estable: no se publica el enlace temporal ni se modifica el original. No se insertan automáticamente notas privadas como epígrafes. La biblioteca requiere ingresar con una cuenta de Pródigo.
 
 En el estudio, los archivos reducidos se guardan en el bucket editorial existente. En el editor de portada se incrustan en el JSON, conservando su flujo de publicación actual. Las cargas se realizan al pulsar **Usar imagen**; cancelar no reemplaza la imagen anterior. Ante un error se conserva la selección y se puede reintentar. No requiere migraciones SQL ni cambios de permisos.
+
+
+### Cubo de visualización
+
+Acceso en `cubo/`, dentro de «Contenidos y tienda». Cada cubo tiene seis caras editables, giro táctil en las cuatro direcciones y guardado compartido por la sesión existente de Pródigo. Lee el inventario y la biblioteca de investigaciones sin modificar sus registros. Guarda las referencias a ítems y TX por UUID; las imágenes cargadas se reducen a un máximo aproximado de 150 KiB y se conservan en el JSON privado del cubo. La migración `supabase/migrations/20261221152320_visualizer_cubes.sql` agrega solo la tabla `visualizer_cubes`, con RLS para miembros y un ejemplo Underwood. Los cambios simultáneos se detectan por revisión.
+

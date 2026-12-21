@@ -10,6 +10,7 @@ const defaults=[
  {id:'pizarras',title:'Pizarras de investigación',description:'Explorar relaciones, organizar objetos y construir cronologías.',group:'colecciones',icon:'layers',kind:'Pizarra · Solo lectura',url:base+'prodigo-dashboard/lab/relations/?view=board',color:'#edf2ee',ink:'#4a6d56',keywords:'grafos nodos vínculos líneas de tiempo investigación'},
  {id:'portada',title:'Portada del museo',description:'Editar imágenes, secciones y contenidos de la página principal.',group:'contenidos',icon:'home',kind:'Edición de portada',url:base+'prodigo-dashboard/admin/',color:'#edf1f1',ink:'#4f7373',keywords:'sitio web administracion inicio'},
  {id:'exposiciones',title:'Exposiciones',description:'Gestionar proyectos curatoriales, cronologías y muestras temáticas.',group:'contenidos',icon:'layers',kind:'Estudio curatorial · Beta',url:base+'prodigo-dashboard/exposiciones/',color:'#f3eee5',ink:'#806c4e',keywords:'bixio muestras exposiciones historia moda cronologia'},
+ {id:'cubo',title:'Cubo de visualización',description:'Crear cubos de seis caras con textos, imágenes, fechas y objetos de la colección.',group:'contenidos',icon:'layers',kind:'Visualizador curatorial',url:base+'prodigo-dashboard/cubo/',color:'#f3eee5',ink:'#806c4e',keywords:'cubo visualizacion underwood exposición museografía visualizador'},
  {id:'historias',title:'Historias',description:'Componer artículos con textos, imágenes y diseños propios.',group:'contenidos',icon:'book',kind:'Estudio editorial',url:base+'prodigo-dashboard/editor/',color:'#f2eef4',ink:'#786383',keywords:'editor articulo textos redes'},
  {id:'tienda',title:'Tienda',description:'Gestión de piezas y del catálogo de venta.',group:'contenidos',icon:'shop',kind:'Tienda',status:'pending',url:'',color:'#f5f0e8',ink:'#8a7147',keywords:'ventas abm precios productos pendiente'},
  {id:'visor',title:'Colecciones fotográficas',description:'Consultar las fotografías publicadas en el visualizador.',group:'contenidos',icon:'layers',kind:'Visualizador',url:base+'prodigo_colecciones_fotograficas/',color:'#edf1f5',ink:'#5c7285',keywords:'visor consulta bixio castiglioni rodin'}
@@ -148,3 +149,4 @@ $('config-form').onsubmit=event=>{
 };
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('sidebar').classList.contains('open')){closeMenu();$('menu').focus();}if(event.key==='/'&&!event.ctrlKey&&!event.metaKey&&!$('config').open&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)){event.preventDefault();$('search').focus();}});
 navigate();
+
