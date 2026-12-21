@@ -41,10 +41,11 @@ test('wiki UI: create text, search inventory, link, save and reopen',async()=>{
  const dom=new JSDOM(html,{url:'https://lab.example/wiki/',runScripts:'outside-only'}),w=dom.window;
  let texts=[],links=[],savedArgs;
  w.ProdigoWiki={create:()=>({login:async()=>({user_id:uid,display_name:'Test'}),texts:async()=>texts,links:async()=>links,inventory:async()=>[{code:'P000001',category:'Máquina'}],save:async(id,revision,d,l)=>{savedArgs={d,l};const row={...d,id,revision:1,code:'TX000001'};texts=[row];links=l.map(x=>({...x,text_id:id}));return row},close(){}}),makeNodes:()=>[{id:'P000001',title:'Underwood Nº 5',catalogSearch:'máquina de escribir'}]};
- w.eval(source);const $=id=>w.document.getElementById(id),settle=()=>new Promise(r=>setTimeout(r,10));
+ w.eval(await readFile(new URL('../js/object-search.js',import.meta.url),'utf8'));w.eval(source);const $=id=>w.document.getElementById(id),settle=()=>new Promise(r=>setTimeout(r,10));
  try{$('username').value='test';$('password').value='x';$('login').dispatchEvent(new w.Event('submit',{cancelable:true}));await settle();assert.equal($('workspace').hidden,false);
  $('new').click();$('title').value='Estudio de Underwood';$('body').value='Texto de prueba';$('query').value='underwood';$('query').dispatchEvent(new w.Event('input'));$('results').querySelector('button').click();
  assert.match($('links').textContent,/P000001/);$('document').dispatchEvent(new w.Event('submit',{cancelable:true}));await settle();
  assert.equal(savedArgs.d.title,'Estudio de Underwood');assert.equal(savedArgs.l[0].object_code,'P000001');assert.equal($('code').textContent,'TX000001');assert.match($('library').textContent,/Estudio de Underwood/);assert.match($('links').textContent,/P000001/);
  }finally{w.close()}
 });
+

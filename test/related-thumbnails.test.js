@@ -25,14 +25,14 @@ function checkRows(rows,selector){
 
 test('wiki related search loads every displayed photo, including result 40 and later searches',async()=>{
  const html=await readFile(new URL('../wiki/index.html',import.meta.url),'utf8');
- const source=await readFile(new URL('../wiki/app.js',import.meta.url),'utf8');
+ const source=await readFile(new URL('../wiki/app.js',import.meta.url),'utf8'),objectSearch=await readFile(new URL('../js/object-search.js',import.meta.url),'utf8');
  const dom=new JSDOM(html,{url:'https://lab.example/wiki/',runScripts:'outside-only'}),w=dom.window,calls=[];
  w.ProdigoWiki={makeNodes,create:()=>({
   login:async()=>({user_id:'test',display_name:'Test'}),inventory:async()=>inventory,
-  texts:async()=>[],links:async()=>[],photo:photos(w,calls),close(){},
+  texts:async()=>[],links:async()=>[],thumbnail:photos(w,calls),close(){},
  })};
  try{
-  w.eval(source);const get=id=>w.document.getElementById(id);
+  w.eval(objectSearch);w.eval(source);const get=id=>w.document.getElementById(id);
   get('login').dispatchEvent(new w.Event('submit',{cancelable:true}));await settle();get('new').click();
   get('query').value='Retrato';get('query').dispatchEvent(new w.Event('input'));await settle();
   const rows=get('results').querySelectorAll('.searchresult');assert.equal(rows.length,40);checkRows(rows,'img');
@@ -49,7 +49,7 @@ test('board related search loads every displayed live photo through result 60',a
  const dom=new JSDOM(html,{url:'https://lab.example/',runScripts:'dangerously',beforeParse(w){
   w.ProdigoLabLive={makeNodes,create:()=>({
    login:async()=>({user_id:'test',display_name:'Test'}),inventory:async()=>inventory,
-   texts:async()=>[],links:async()=>[],photo:photos(w,calls),close(){},
+   texts:async()=>[],links:async()=>[],itemRelations:async()=>[],machineDocuments:async()=>[],thumbnail:photos(w,calls),close(){},
   })};
  }});
  const w=dom.window,get=id=>w.document.getElementById(id);
@@ -63,3 +63,4 @@ test('board related search loads every displayed live photo through result 60',a
   assert.equal(new Set(calls).size,calls.length,'cached photos are reused');
  }finally{w.close()}
 });
+
